@@ -553,7 +553,7 @@ document.addEventListener('pointermove', (e) => {
 document.addEventListener('pointerup', () => { dragLine = null; });
 
 /* ================= Vues ================= */
-const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['journal', 'Journal', 'train'], ['signets', 'Signets', 'bookmark']];
+const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['signets', 'Signets', 'bookmark']];
 function renderTabbar() { $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${I[ic]}<span>${l}</span></button>`).join(''); }
 function go(tab) {
   if (tab === 'signets') {
@@ -683,7 +683,7 @@ function vJournal() {
 }
 function render() {
   renderTabbar();
-  const v = { today: vToday, round: vRound, swing: vSwing, journal: vJournal }[S.tab] || vToday;
+  const v = { today: vToday, round: vRound, swing: vSwing, journal: vJournal, mesure: () => vMesure() }[S.tab] || vToday;
   $('#view').innerHTML = v();
   if (S.tab === 'swing' && S.cam) $('#preview').srcObject = S.cam;
 }
