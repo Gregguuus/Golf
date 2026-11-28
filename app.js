@@ -130,7 +130,7 @@ function detectHere() {
 /* Groupes de trous (golfs de 27 ou 36 trous) */
 function holeGroups(course) {
   const by = new Map();
-  for (const h of course.holes) { const g = h.grp || ''; if (!by.has(g)) by.set(g, []); by.get(g).push(h); }
+  for (const h of course.holes) { if (!h.ref) continue; const g = h.grp || ''; if (!by.has(g)) by.set(g, []); by.get(g).push(h); }
   let groups = [...by.entries()].map(([name, hs]) => ({ name, holes: hs }));
   // Sans nom de parcours mais des numéros en double : on répartit en plusieurs parcours
   if (groups.length === 1 && new Set(groups[0].holes.map((h) => h.ref)).size < groups[0].holes.length) {
@@ -232,11 +232,15 @@ const rDiff = (r) => rStrokes(r) - sum(played(r), (h) => h.par);
 let curCourse = null; // géométrie du golf de la partie en cours
 const lineLen = (line) => { let t = 0; for (let i = 1; i < line.length; i++) t += dist(P(line[i - 1]), P(line[i])); return Math.round(t); };
 
+const estPar = (m) => (m <= 230 ? 3 : m <= 440 ? 4 : 5);
+const parKey = (entry, group) => `${entry?.id}|${group?.name ?? ''}`;
 function startRound(entry, course, group, nHoles = 18) {
-  const holes = group ? group.holes.map((h) => ({ par: h.par || 4, hcp: h.hcp, dist: h.dist || lineLen(h.line), gref: h.ref }))
+  const fix = (group && db.courses[parKey(entry, group)]?.pars) || {};
+  const holes = group ? group.holes.map((h) => { const L = h.dist || lineLen(h.line), saved = fix[h.ref];
+      return { par: h.par || saved?.par || estPar(L), parEst: !h.par && !saved?.par, hcp: h.hcp || saved?.hcp || null, dist: L, gref: h.ref }; })
     : (db.courses[entry?.id || entry?.name]?.holes || Array.from({ length: nHoles }, () => ({ par: 4 })));
   db.activeRound = { id: uid(), date: isoDay(), course: entry?.name || 'Parcours', courseKey: entry?.id || null, group: group?.name ?? '', mapped: !!group,
-    holes: holes.map((h) => ({ par: h.par || 4, hcp: h.hcp ?? null, dist: h.dist ?? null, gref: h.gref ?? null, strokes: 0, putts: 0, shots: [] })) };
+    holes: holes.map((h) => ({ par: h.par || 4, parEst: !!h.parEst, hcp: h.hcp ?? null, dist: h.dist ?? null, gref: h.gref ?? null, strokes: 0, putts: 0, shots: [] })) };
   curCourse = group ? course : null;
   S.hole = 0; save(); keepAwake();
 }
@@ -258,6 +262,8 @@ function finishRound() {
   if (missing && !confirm(`${missing} trou(s) sans score. Terminer quand même ?`)) return;
   r.complete = !missing;
   if (!r.mapped) db.courses[r.courseKey || r.course] = { holes: r.holes.map(({ par, hcp, dist: d }) => ({ par, hcp, dist: d })) };
+  else { const k = `${r.courseKey}|${r.group}`, pars = (db.courses[k] ||= {}).pars ||= {};
+    r.holes.forEach((h) => { if (h.parFixed || h.hcpFixed) pars[h.gref] = { par: h.par, hcp: h.hcp }; }); }
   db.rounds.unshift(r); db.activeRound = null; curCourse = null; save(); releaseWake(); closePlay();
   toast(`Partie enregistrée : ${rStrokes(r)} (${toPar(rDiff(r))})`);
 }
@@ -301,7 +307,7 @@ function closePlay() { S.play = false; document.body.classList.remove('playing')
 function initMap() {
   map = new maplibregl.Map({ container: 'map', style: SAT, center: LL(HOME), zoom: 16, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 20, fadeDuration: 0 });
   map.touchZoomRotate.disableRotation();
-  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'top-left');
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
   map.on('error', (e) => { if (!/tile|Failed to fetch|404/i.test(e.error?.message || '')) console.warn('map', e.error?.message); });
   const setup = () => {
     if (mapReady) return;
@@ -328,9 +334,21 @@ function initMap() {
   const wait = () => (map.isStyleLoaded() ? setup() : setTimeout(wait, 60));
   map.on('load', setup); wait();
 }
-function origin() { // ma position si je suis sur ce trou, sinon le départ
-  const near = S.pos && geo && (dist(S.pos, geo.tee) < 700 || dist(S.pos, geo.center) < 700);
-  return near ? { p: S.pos, me: true } : { p: geo.tee, me: false };
+function distToLine(p, line) { // distance (m) d'un point au tracé du trou
+  const k = Math.cos(p.lat * RAD) * 111320, xy = (q) => [(q.lon - p.lon) * k, (q.lat - p.lat) * 110540];
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const [ax, ay] = xy(line[i - 1]), [bx, by] = xy(line[i]), dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L));
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
+}
+function origin() { // ma position si je suis sur ce trou (départ, fairway ou green), sinon le départ
+  if (!S.pos || !geo) return { p: geo.tee, me: false };
+  const onHole = dist(S.pos, geo.tee) < 60 || dist(S.pos, geo.center) < 60
+    || (distToLine(S.pos, geo.line) < 90 && dist(S.pos, geo.center) < dist(geo.tee, geo.center) + 20);
+  return onHole ? { p: S.pos, me: true } : { p: geo.tee, me: false };
 }
 function defaultTarget() {
   const h = db.activeRound.holes[S.hole], o = origin(), toPin = dist(o.p, pinOf());
@@ -404,7 +422,7 @@ function updatePlay() {
   $('#wind').style.display = w ? '' : 'none';
   $('#play-hole').innerHTML = `<small>TROU</small> ${S.hole + 1}`;
   $('#play-info').innerHTML = `Par <b>${h.par}</b>${h.hcp ? ' · HCP <b>' + h.hcp + '</b>' : ''} · <b>${Math.round(dist(geo.tee, geo.center))}</b> m`;
-  const status = !S.pos ? 'Recherche du GPS…' : o.me ? `GPS ± ${Math.round(S.pos.acc || 0)} m` : 'Pas sur ce trou · distances depuis le départ';
+  const status = !S.pos ? 'Recherche du GPS…' : o.me ? `GPS ± ${Math.round(S.pos.acc || 0)} m` : 'Hors du trou · depuis le départ';
   $('#play-status').innerHTML = `${esc(r.course)}${r.group ? ' · ' + esc(r.group) : ''} · <span class="${o.me ? 'ok' : 'off'}">${status}</span>`;
   const n = r.holes.length;
   $('#pv-prev').innerHTML = S.hole > 0 ? `‹ #${S.hole}` : '‹';
@@ -583,7 +601,7 @@ function holeEditor(r, h) {
       <button class="pm" data-a="st" data-d="1" aria-label="Plus">+</button></div>
     <div class="lbl-sm">Putts</div>
     <div class="stepper sm"><button class="pm" data-a="pu" data-d="-1">−</button><div class="val"><b>${h.putts}</b></div><button class="pm" data-a="pu" data-d="1">+</button></div>
-    ${r.mapped ? '' : `<div class="lbl-sm">Par du trou</div><div class="seg">${[3, 4, 5].map((p) => `<button data-a="par" data-v="${p}" class="${h.par === p ? 'on' : ''}">Par ${p}</button>`).join('')}</div>`}`;
+    ${r.mapped && !h.parEst && !h.parFixed ? '' : `<div class="lbl-sm">Par du trou${h.parEst ? ' (estimé d\'après la longueur, corrigez-le si besoin)' : ''}</div><div class="seg">${[3, 4, 5].map((p) => `<button data-a="par" data-v="${p}" class="${h.par === p ? 'on' : ''}">Par ${p}</button>`).join('')}</div>`}`;
 }
 function vRound() {
   const r = db.activeRound;
@@ -694,13 +712,13 @@ async function sheetCourse(entry) {
   let course = null;
   try { course = await loadCourse(entry); } catch {}
   if (!$('#ci')) return;
-  const groups = course ? holeGroups(course).filter((g) => g.holes.filter((h) => h.par).length >= Math.min(9, g.holes.length)) : [];
+  const groups = course ? holeGroups(course).filter((g) => g.holes.length >= 9) : [];
   let gi = 0, n = 18;
   const draw = () => {
     const g = groups[gi];
     $('#ci').outerHTML = `<div id="ci">${groups.length > 1 ? `<div class="seg" style="margin-bottom:12px">${groups.map((x, i) => `<button data-g="${i}" class="${i === gi ? 'on' : ''}">${esc(x.name || 'Parcours ' + (i + 1))}</button>`).join('')}</div>` : ''}
-      ${g ? `<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:20px">${g.holes.length} trous · Par ${sum(g.holes, (h) => h.par || 4)}</b><span class="pill acc">Plan GPS</span></div></div>
-         <div class="mt">${scorecardHTML({ holes: g.holes.map((h) => ({ par: h.par || 4, hcp: h.hcp, strokes: 0, putts: 0 })) })}</div>`
+      ${g ? `<div class="card pad"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:20px">${g.holes.length} trous · Par ${sum(g.holes, (h) => h.par || estPar(h.dist || lineLen(h.line)))}${g.holes.some((h) => !h.par) ? ' <small class="muted" style="font-weight:500;font-size:13px">(estimé)</small>' : ''}</b><span class="pill acc">Plan GPS</span></div></div>
+         <div class="mt">${scorecardHTML({ holes: g.holes.map((h) => ({ par: h.par || estPar(h.dist || lineLen(h.line)), hcp: h.hcp, strokes: 0, putts: 0 })) })}</div>`
       : `<div class="card pad"><b>Plan des trous pas encore disponible</b><div class="muted mt" style="font-size:15px">Ce golf n'a pas encore ses trous dans OpenStreetMap : vous aurez la carte de score (pars à saisir une fois, puis mémorisés).</div>
          <div class="seg mt" id="nh"><button data-n="9">9 trous</button><button class="on" data-n="18">18 trous</button></div></div>`}
       <div class="btns"><button class="btn" id="go">${g ? I.target + 'Jouer avec le plan GPS' : 'Commencer la partie'}</button>
@@ -867,7 +885,7 @@ const A = {
   st: (b) => { const h = cur(), d = +b.dataset.d; h.manual = true; h.strokes = h.strokes ? Math.max(1, Math.min(15, h.strokes + d)) : Math.max(1, h.par + d); if (h.putts >= h.strokes) h.putts = Math.max(0, h.strokes - 1); save(); refreshScore(); },
   'st-par': () => { const h = cur(); h.manual = true; if (!h.strokes) { h.strokes = h.par; save(); refreshScore(); } },
   pu: (b) => { const h = cur(); h.putts = Math.max(0, Math.min(8, h.putts + +b.dataset.d)); if (h.shots?.length && !h.manual) h.strokes = h.shots.length + h.putts; else if (h.putts >= h.strokes && h.putts) h.strokes = h.putts + 1; save(); refreshScore(); },
-  par: (b) => { cur().par = +b.dataset.v; save(); refreshScore(); },
+  par: (b) => { const h = cur(); h.par = +b.dataset.v; h.parEst = false; h.parFixed = true; save(); refreshScore(); },
   prev: () => { const n = db.activeRound.holes.length; S.hole = (S.hole - 1 + n) % n; render(); },
   next: () => { const r = db.activeRound, n = r.holes.length; if (!cur().strokes) cur().strokes = cur().par; save();
     if (S.hole === n - 1 && played(r).length === n) return finishRound(); S.hole = (S.hole + 1) % n; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
