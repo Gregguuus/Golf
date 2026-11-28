@@ -73,7 +73,7 @@ async function main() {
     const file = `${slug(c.tags.name)}-${id}.json`;
     await writeFile('courses/' + file, JSON.stringify(out));
     index.push({ id, file, name: c.tags.name, city: out.city, lat: r5(c.center?.lat ?? (b[0] + b[2]) / 2), lon: r5(c.center?.lon ?? (b[1] + b[3]) / 2), bbox: b,
-      holes: out.holes.length, mapped: out.holes.filter((h) => h.par).length });
+      holes: out.holes.length, mapped: out.holes.filter((h) => h.ref > 0).length });
     console.log(`${c.tags.name}: ${out.holes.length} trous, ${out.greens.length} greens`);
     await sleep(800);
   }
