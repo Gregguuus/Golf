@@ -348,3 +348,23 @@ body.playing .tabbar { display: none; }
 .onb-dots { display: flex; gap: 6px; margin-bottom: 22px; } .onb-dots i { width: 7px; height: 7px; border-radius: 4px; background: rgba(255,255,255,.3); transition: width .2s; } .onb-dots i.on { width: 22px; background: #e3c98f; }
 .onb .btn + .btn { margin-top: 6px; } .onb .btn.link { color: rgba(255,255,255,.7); }
 .field label { flex: 1 1 auto; min-width: 0; } .field .switch { flex: none; }
+
+/* ---------- Mesure (putting, chipping) ---------- */
+.m-hero { text-align: center; padding: 18px 0 6px; }
+.m-big { font-family: var(--serif); font-size: 64px; font-weight: 700; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.m-sub { color: var(--text2); font-size: 15px; margin-top: 8px; }
+.m-how ol { margin: 8px 0 0; padding-left: 20px; font-size: 15px; line-height: 1.55; }
+.btn.danger-fill { background: var(--red); }
+.field .muted { flex: none; }
+.mesure { position: fixed; inset: 0; z-index: 45; background: #000; display: none; overflow: hidden; color: #fff; }
+.mesure.on { display: block; }
+.mesure video { width: 100%; height: 100%; object-fit: cover; opacity: .9; }
+.m-cross { position: absolute; left: 50%; top: 50%; width: 120px; height: 120px; margin: -60px 0 0 -60px; pointer-events: none; }
+.m-cross::before, .m-cross::after { content: ""; position: absolute; background: #ffd23f; box-shadow: 0 0 4px rgba(0,0,0,.8); }
+.m-cross::before { left: 59px; top: 0; width: 2px; height: 120px; } .m-cross::after { top: 59px; left: 0; height: 2px; width: 120px; }
+.m-cross i { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border: 2px solid #ffd23f; border-radius: 50%; }
+.m-read { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 24px); text-align: center; text-shadow: 0 2px 10px rgba(0,0,0,.7); pointer-events: none; }
+.m-read b { display: block; font-family: var(--serif); font-size: 72px; font-weight: 700; color: #ffd23f; font-variant-numeric: tabular-nums; line-height: 1; }
+.m-read span { font-size: 18px; font-weight: 600; }
+.m-hint { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 130px); text-align: center; font-size: 15px; background: rgba(0,0,0,.55); border-radius: 14px; padding: 10px 12px; }
+.m-level { position: absolute; right: 14px; top: 50%; width: 18px; height: 4px; margin-top: -2px; background: #45c98a; border-radius: 2px; box-shadow: 0 0 0 2px rgba(0,0,0,.4); transition: transform .08s; }
