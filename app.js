@@ -553,7 +553,7 @@ document.addEventListener('pointermove', (e) => {
 document.addEventListener('pointerup', () => { dragLine = null; });
 
 /* ================= Vues ================= */
-const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['signets', 'Signets', 'bookmark']];
+const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['train', 'Entraînement', 'train']];
 function renderTabbar() { $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${I[ic]}<span>${l}</span></button>`).join(''); }
 function go(tab) {
   if (tab === 'signets') {
@@ -570,6 +570,42 @@ const kmTxt = (m) => (m < 800 ? 'Vous y êtes' : (m / 1000).toFixed(m < 10000 ? 
 function courseRow(c) {
   return `<button class="row" data-a="pick" data-id="${c.id}"><div class="ic">${I.flag}</div><div class="main"><div class="t">${esc(c.name)}</div><div class="s">${[c.city, kmTxt(c.d)].filter(Boolean).map(esc).join(' · ')}</div></div>${c.mapped >= 9 ? '<span class="pill acc">Plan GPS</span>' : ''}${I.chev}</button>`;
 }
+const SEASON_TILES = {
+  index: ['Index', (z) => (z.index != null && z.index !== '' ? String(z.index).replace('.', ',') : '—')],
+  goal: ['Objectif d\'index', (z) => (z.goal != null && z.goal !== '' ? String(z.goal).replace('.', ',') : '—')],
+  best: ['Meilleur score', (z, c) => (z.best ? Math.min(+z.best, c.best || 999) : c.best || '—')],
+  rounds: ['Parties', (z, c) => c.rounds + (+z.extraRounds || 0)],
+  train: ['Entraînement ce mois', (z, c) => c.train],
+  sessions: ['Séances ce mois', (z, c) => c.sessions],
+  putts: ['Putts par trou', (z, c) => c.putts],
+  avg: ['Score moyen', (z, c) => c.avg],
+  club: ['Mon club', (z) => z.club || '—'],
+};
+const season = () => (db.season ||= { tiles: ['index', 'best', 'rounds'] });
+function seasonCalc() {
+  const full = db.rounds.filter((x) => x.complete && x.holes.length === 18), month = isoDay().slice(0, 7);
+  const ms = db.sessions.filter((s) => s.date.startsWith(month)), ph = db.rounds.flatMap(played);
+  return { best: full.length ? Math.min(...full.map(rStrokes)) : null, rounds: db.rounds.length, sessions: ms.length,
+    train: (sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h',
+    putts: ph.length ? (sum(ph, (h) => h.putts) / ph.length).toFixed(1).replace('.', ',') : '—',
+    avg: full.length ? Math.round(sum(full, rStrokes) / full.length) : '—' };
+}
+function seasonTiles() {
+  const z = season(), c = seasonCalc(), keys = (z.tiles || []).filter((k) => SEASON_TILES[k]);
+  if (!keys.length) return `<div class="group"><button class="row" data-a="season"><div class="main"><div class="t">Choisir ce que j'affiche</div></div>${I.chev}</button></div>`;
+  return `<div class="tiles season" data-a="season">${keys.map((k) => `<div class="tile"><b>${esc(SEASON_TILES[k][1](z, c))}</b><span>${SEASON_TILES[k][0]}</span></div>`).join('')}</div>`;
+}
+function sheetSeason() {
+  const z = season(), num = (id, l, v, step = '0.1', ph = '') => `<div class="field"><label for="${id}">${l}</label><input id="${id}" type="text" inputmode="decimal" value="${v != null ? String(v).replace('.', ',') : ''}" placeholder="${ph}" style="max-width:110px"></div>`;
+  openSheet(sheetHead('Ma saison', 'data-a="season-save">OK', 'Annuler')
+    + `<div class="gh">Mes chiffres</div><div class="group plain">
+        ${num('se-index', 'Mon index', z.index, '0.1', 'ex. 18,4')}${num('se-goal', 'Objectif d\'index', z.goal, '0.1', 'ex. 15')}
+        ${num('se-best', 'Meilleur score (18 trous)', z.best, '1', 'ex. 88')}${num('se-extra', 'Parties hors application', z.extraRounds, '1', '0')}
+        <div class="field"><label for="se-club">Mon club</label><input id="se-club" value="${esc(z.club || '')}" placeholder="ex. Montgriffon" style="max-width:170px"></div></div>
+     <div class="gh">Affichées sur l'accueil (dans l'ordre)</div><div class="group plain" id="se-tiles">
+       ${Object.entries(SEASON_TILES).map(([k, [l]]) => `<div class="field"><label for="se-t-${k}">${l}</label><span class="switch"><input type="checkbox" id="se-t-${k}" data-k="${k}" ${(z.tiles || []).includes(k) ? 'checked' : ''}><span></span></span></div>`).join('')}</div>
+     <p class="foot">Le meilleur score, les parties et les putts se calculent aussi tout seuls avec vos parties jouées dans l'application.</p>`);
+}
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Bonne nuit' : h < 12 ? 'Bonjour' : h < 18 ? 'Bon après-midi' : 'Bonsoir'; }
 function vToday() {
   const r = db.activeRound, full = db.rounds.filter((x) => x.complete && x.holes.length === 18);
@@ -584,8 +620,7 @@ function vToday() {
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
     + cta + `<div class="mt"></div>` + heroHTML()
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
-    + `<h2 class="sec">Ma saison</h2>` + tiles([[best, 'Meilleur score'], [db.rounds.length, 'Parties'],
-      [(sum(db.sessions.filter((s) => s.date.startsWith(month)), (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h', 'Entraînement ce mois']]);
+    + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonTiles();
 }
 function roundRow(x) {
   const d = rDiff(x);
@@ -683,7 +718,7 @@ function vJournal() {
 }
 function render() {
   renderTabbar();
-  const v = { today: vToday, round: vRound, swing: vSwing, journal: vJournal, mesure: () => vMesure() }[S.tab] || vToday;
+  const v = { today: vToday, round: vRound, swing: vSwing, journal: () => vTrain(), train: () => vTrain(), mesure: () => vMesure() }[S.tab] || vToday;
   $('#view').innerHTML = v();
   if (S.tab === 'swing' && S.cam) $('#preview').srcObject = S.cam;
   if (typeof afterMesure === 'function') afterMesure();
@@ -798,7 +833,9 @@ const LEGAL = {
 };
 function sheetLegal(k) { const [t, body] = LEGAL[k]; openSheet(sheetHead(t) + `<div class="card pad legal">${body}</div>`); }
 
-function sheetSigKey() {
+let sigStay = false;
+function sheetSigKey(stay = false) {
+  sigStay = stay;
   openSheet(sheetHead('Signets', 'data-a="sig-save">Ouvrir', 'Annuler')
     + `<div class="card pad" style="font-size:15px;line-height:1.5">Vos signets sont chiffrés : il faut votre <b>lien personnel</b> (il finit par <b>#k=…</b>), une seule fois sur cet iPhone.<br>
        Il se trouve dans votre conversation Claude « <b>Kobo : Mots</b> ». Copiez-le et collez-le ici.</div>
@@ -901,6 +938,14 @@ const A = {
   shot: () => addShot(false),
   motion: toggleMotion,
   recenter: () => showHole(true),
+  season: sheetSeason,
+  'season-save': () => {
+    const z = season(), v = (id) => { const x = $(id).value.trim().replace(',', '.'); return x === '' ? null : +x; };
+    z.index = v('#se-index'); z.goal = v('#se-goal'); z.best = v('#se-best'); z.extraRounds = v('#se-extra'); z.club = $('#se-club').value.trim();
+    const was = z.tiles || [], on = $$('#se-tiles input:checked').map((x) => x.dataset.k);
+    z.tiles = [...was.filter((k) => on.includes(k)), ...on.filter((k) => !was.includes(k))];
+    save(); closeSheet(); render(); toast('Ma saison mise à jour');
+  },
   legal: (b) => sheetLegal(b.dataset.k),
   onboarding: () => { closeSheet(); onbStep = 0; showOnboarding(); },
   'onb-next': () => { onbStep++; showOnboarding(); },
@@ -909,7 +954,7 @@ const A = {
     const m = ($('#sig-url').value || '').match(/k=([\w-]{20,})/);
     if (!m) return toast('Collez le lien complet, qui finit par #k=…');
     try { localStorage.setItem('sg-k', m[1]); } catch { return toast('Impossible d\'enregistrer la clé'); }
-    closeSheet(); location.href = 'signets/';
+    closeSheet(); if (sigStay) { E.golf = null; E.err = null; render(); } else location.href = 'signets/';
   },
   'onb-geo': endOnboarding,
   viseur: openViseur,
