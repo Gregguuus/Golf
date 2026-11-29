@@ -554,7 +554,7 @@ document.addEventListener('pointerup', () => { dragLine = null; });
 
 /* ================= Vues ================= */
 const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['train', 'Entraînement', 'train']];
-function renderTabbar() { $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-a="tab" data-t="${k}" class="${S.tab === k ? 'on' : ''}">${I[ic]}<span>${l}</span></button>`).join(''); }
+function renderTabbar() { const cur = S.tab === 'harada' || S.tab === 'journal' ? 'train' : S.tab; $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-a="tab" data-t="${k}" class="${cur === k ? 'on' : ''}">${I[ic]}<span>${l}</span></button>`).join(''); }
 function go(tab) {
   if (tab === 'signets') {
     let has = false; try { has = !!localStorage.getItem('sg-k'); } catch {}
@@ -618,7 +618,7 @@ function vToday() {
   else cta = `<div class="cta muted-cta"><div class="cta-k">Golfs</div><div class="cta-t">Base des golfs en préparation</div><div class="cta-s">Les parcours autour de Luzarches arrivent dans quelques minutes.</div></div>`;
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<div class="mt"></div>` + heroHTML()
+    + cta + (typeof haradaCard === 'function' ? haradaCard() : '') + `<div class="mt"></div>` + heroHTML()
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonTiles();
 }
@@ -718,7 +718,7 @@ function vJournal() {
 }
 function render() {
   renderTabbar();
-  const v = { today: vToday, round: vRound, swing: vSwing, journal: () => vTrain(), train: () => vTrain(), mesure: () => vMesure() }[S.tab] || vToday;
+  const v = { today: vToday, round: vRound, swing: vSwing, journal: () => vTrain(), train: () => vTrain(), mesure: () => vMesure(), harada: () => vHarada() }[S.tab] || vToday;
   $('#view').innerHTML = v();
   if (S.tab === 'swing' && S.cam) $('#preview').srcObject = S.cam;
   if (typeof afterMesure === 'function') afterMesure();
