@@ -99,7 +99,7 @@ function programmeHTML() {
         <div class="prog-sig">${p.signets.map((q) => `<button data-a="prog-sig" data-q="${esc(q)}">${I.search}${esc(q)}</button>`).join('')}</div>
         <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
           <button class="btn small ${done ? 'gray' : ''}" data-a="prog-done" data-id="${p.id}">${done ? '✓ Fait aujourd\'hui' : 'Je l\'ai fait'}${n ? ` · ${n}×` : ''}</button></div></div>`; }).join('')
-    + `<div class="btns"><a class="btn gray" href="programme.pdf" target="_blank" rel="noopener">⤓ Le programme en PDF</a></div>`;
+    + `<div class="btns"><button class="btn" data-a="prog-mail">✉︎ Envoyer le programme par mail</button><a class="btn gray" href="programme.pdf" target="_blank" rel="noopener">⤓ Le programme en PDF</a></div>`;
 }
 
 /* ================= Feuilles ================= */
@@ -145,6 +145,14 @@ Object.assign(A, {
   },
   'sig-link': () => sheetSigKey(true),
   'prog-sig': (b) => { E.seg = 'ex'; E.q = b.dataset.q; E.theme = 'Tous'; if (!sigKey()) return sheetSigKey(true); go('train'); },
+  'prog-mail': async () => {
+    const text = 'Mon programme golf : analyse du swing, 7 exercices avec vidéos et sources.';
+    try {
+      const blob = await (await fetch('programme.pdf')).blob(), file = new File([blob], 'Mon programme sandwedge.pdf', { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon programme golf', text }); return; }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    location.href = `mailto:?subject=${encodeURIComponent('Mon programme golf')}&body=${encodeURIComponent(text + '\n\n' + new URL('programme.pdf', location.href).href)}`;
+  },
   'prog-done': (b) => { const l = ((db.progLog ||= {})[isoDay()] ||= []), k = l.indexOf(b.dataset.id); if (k >= 0) l.splice(k, 1); else l.push(b.dataset.id); save(); render(); },
 });
 document.addEventListener('input', (e) => { if (e.target.id === 't-q') { E.q = e.target.value; const g = $('.ex-grid'); if (g) { const pos = e.target.selectionStart; render(); const i = $('#t-q'); i.focus(); i.setSelectionRange(pos, pos); } } });
