@@ -686,6 +686,7 @@ function render() {
   const v = { today: vToday, round: vRound, swing: vSwing, journal: vJournal, mesure: () => vMesure() }[S.tab] || vToday;
   $('#view').innerHTML = v();
   if (S.tab === 'swing' && S.cam) $('#preview').srcObject = S.cam;
+  if (typeof afterMesure === 'function') afterMesure();
 }
 
 /* ================= Feuilles ================= */
@@ -697,6 +698,9 @@ function sheetSettings() {
       <div class="gh">Mes données</div><div class="group plain">
         <button class="row" data-a="export"><div class="main"><div class="t" style="color:var(--accent)">Exporter une sauvegarde</div></div></button>
         <label class="row"><div class="main"><div class="t" style="color:var(--accent)">Restaurer une sauvegarde</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="gh">Effacer mes historiques</div><div class="group plain">
+        ${[['mesures', 'Mes mesures'], ['rounds', 'Mes parties'], ['sessions', 'Mes séances'], ['swings', 'Mes vidéos de swing']].map(([k, l]) => `<button class="row" data-a="clear-hist" data-k="${k}"><div class="main"><div class="t" style="color:var(--red)">${l}</div></div></button>`).join('')}</div>
+      <p class="foot">Un élément à la fois : touchez la corbeille à côté de la mesure, de la séance ou de la vidéo, ou ouvrez une partie puis « Supprimer la partie ».</p>
       <div class="gh">Mon Golf</div><div class="group plain">
         <button class="row" data-a="legal" data-k="privacy"><div class="main"><div class="t">Confidentialité</div></div>${I.chev}</button>
         <button class="row" data-a="legal" data-k="terms"><div class="main"><div class="t">Conditions d'utilisation</div></div>${I.chev}</button>

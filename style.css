@@ -368,3 +368,25 @@ body.playing .tabbar { display: none; }
 .m-read span { font-size: 18px; font-weight: 600; }
 .m-hint { position: absolute; left: 20px; right: 20px; bottom: calc(env(safe-area-inset-bottom) + 130px); text-align: center; font-size: 15px; background: rgba(0,0,0,.55); border-radius: 14px; padding: 10px 12px; }
 .m-level { position: absolute; right: 14px; top: 50%; width: 18px; height: 4px; margin-top: -2px; background: #45c98a; border-radius: 2px; box-shadow: 0 0 0 2px rgba(0,0,0,.4); transition: transform .08s; }
+
+/* ---------- Visée : réticule en forme de mât ---------- */
+.m-mast { position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+.m-mast .pole { position: absolute; left: 0; bottom: 0; transform: translateX(-50%); width: 3px; height: 34vh; background: #ffd23f; box-shadow: 0 0 6px rgba(0,0,0,.8); border-radius: 2px; }
+.m-mast .flag { position: absolute; left: 1px; bottom: calc(34vh - 30px); border-left: 44px solid rgba(255,210,63,.9); border-top: 15px solid transparent; border-bottom: 15px solid transparent; filter: drop-shadow(0 0 4px rgba(0,0,0,.6)); }
+.m-mast .base { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); width: 68px; height: 3px; background: #ffd23f; box-shadow: 0 0 6px rgba(0,0,0,.8); border-radius: 2px; }
+.m-mast .ring { position: absolute; left: 0; top: 0; width: 24px; height: 24px; transform: translate(-50%, -50%); border: 2.5px solid #ffd23f; border-radius: 50%; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+.m-level { position: absolute; right: 14px; top: 50%; width: 22px; height: 130px; margin-top: -65px; border-radius: 11px; background: rgba(0,0,0,.45); border: 1px solid rgba(255,255,255,.3); }
+.m-level i { position: absolute; left: 4px; right: 4px; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: #45c98a; transition: transform .08s; }
+
+/* ---------- GPS : carte et lecture ---------- */
+.m-gps-card { position: relative; overflow: hidden; border-radius: 22px; }
+#m-map { height: 340px; background: #0d1410; }
+.m-gps-read { position: absolute; left: 12px; top: 12px; right: 12px; background: rgba(10,20,15,.82); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; border-radius: 16px; padding: 10px 14px; pointer-events: none; }
+.m-gps-read b { display: block; font-family: var(--serif); font-size: 46px; line-height: 1; color: #ffd23f; font-variant-numeric: tabular-nums; }
+.m-gps-read span { font-size: 14px; opacity: .85; }
+.m-q { position: absolute; right: 22px; top: 22px; color: #fff; font-size: 13px; font-weight: 700; display: flex; align-items: flex-end; gap: 6px; pointer-events: none; }
+.m-q .bars { display: flex; gap: 2px; align-items: flex-end; } .m-q .bars i { width: 4px; border-radius: 1px; background: rgba(255,255,255,.3); } .m-q .bars i.on { background: #45c98a; }
+.m-marking { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(0,0,0,.45); color: #fff; font-weight: 700; }
+.m-marking svg { width: 110px; height: 110px; transform: rotate(-90deg); }
+.m-marking .bg { fill: none; stroke: rgba(255,255,255,.25); stroke-width: 3; } .m-marking .fg { fill: none; stroke: #ffd23f; stroke-width: 3; stroke-linecap: round; transition: stroke-dasharray .4s; }
+.btn:disabled { opacity: .45; }
