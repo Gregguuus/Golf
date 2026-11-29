@@ -448,3 +448,5 @@ body.playing .tabbar { display: none; }
 .pillar-head { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; } .pillar-head b { display: block; font-family: var(--serif); font-size: 28px; } .pillar-head span { font-size: 14px; color: var(--text2); }
 
 .week ul { margin: 8px 0 0; padding-left: 18px; font-size: 15px; line-height: 1.55; } .week li b { font-weight: 600; }
+
+.wk-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .wk-theme { font-size: 15px; margin-top: 8px; color: var(--text2); } .wk-theme b { color: var(--text); }
