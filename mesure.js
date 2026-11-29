@@ -1,98 +1,96 @@
 /* Mon Golf — Mesure de courtes distances (putting, chipping) avec les capteurs de l'iPhone.
-   1. Visée : hauteur de l'œil + inclinaison du téléphone (gyroscope) → distance = h / tan(angle).
-   2. Pas : l'accéléromètre compte les pas entre la balle et le trou.
-   3. GPS moyenné : on marque le drapeau, puis on mesure depuis la balle. */
+   Visée : hauteur des yeux (taille 1,75 m) + inclinaison du téléphone (gyroscope) → distance = h / tan(angle).
+   GPS : drapeau touché sur la carte satellite ou marqué sur place (moyenne de 10 s), position lissée en continu. */
 'use strict';
 
-const M = { mode: 'vise', beta: null, betaBuf: [], frozen: null, raf: 0, stream: null,
-  steps: 0, walking: false, accBuf: [], lastStep: 0, flag: null, gpsBuf: [], marking: false, live: null };
-const mset = () => (db.settings.mesure ||= { height: 175, eyeK: 0.936, stride: 0.75, log: [] });
+const M = { mode: 'vise', betaBuf: [], frozen: null, raf: 0, stream: null,
+  flag: null, flagSrc: '', marking: false, markT0: 0, markBuf: [], fix: [], me: null, map: null, mk: {}, shown: null };
+const mset = () => { const s = (db.settings.mesure ||= {}); s.height ||= 175; s.eyeK ||= 0.936; s.log ||= []; return s; };
 const eyeH = () => { const s = mset(); return s.eyeH || (s.height / 100) * s.eyeK; };
 const fmtM = (m) => (m < 10 ? m.toFixed(1).replace('.', ',') : Math.round(m)) + ' m';
-const paces = (m) => Math.max(1, Math.round(m / mset().stride));
+const cm = (m) => m.toFixed(2).replace('.', ',');
 
-async function askMotion(kind) { // une seule demande, pendant le geste de l'utilisateur (exigence iOS)
+async function askMotion() { // une seule demande, pendant le geste de l'utilisateur (exigence iOS)
   try {
-    const E = kind === 'motion' ? window.DeviceMotionEvent : window.DeviceOrientationEvent;
+    const E = window.DeviceOrientationEvent;
     if (E && typeof E.requestPermission === 'function') return (await E.requestPermission()) === 'granted';
     return true;
   } catch { return false; }
 }
+function logMeasure(d, m) { const s = mset(); s.log.unshift({ id: uid(), d: Math.round(d * 10) / 10, m, t: Date.now() }); s.log = s.log.slice(0, 50); save(); }
 
+/* ================= Écran ================= */
 function vMesure() {
   const s = mset();
-  const seg = `<div class="seg" style="margin-bottom:14px">${[['vise', 'Visée'], ['pas', 'Pas'], ['gps', 'GPS']].map(([k, l]) => `<button data-a="m-mode" data-v="${k}" class="${M.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
-  let body = '';
+  const seg = `<div class="seg" style="margin-bottom:14px">${[['vise', 'Visée · putts'], ['gps', 'GPS · approches']].map(([k, l]) => `<button data-a="m-mode" data-v="${k}" class="${M.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  let body;
   if (M.mode === 'vise') {
-    body = `<div class="m-hero"><div class="m-big" id="m-last">${s.log[0] ? fmtM(s.log[0].d) : '—'}</div><div class="m-sub">${s.log[0] ? `dernière mesure · ≈ ${paces(s.log[0].d)} pas` : 'Idéal de 1 à 30 m : putts et approches'}</div></div>
+    const last = s.log.find((x) => x.m === 'vise');
+    body = `<div class="m-hero"><div class="m-big">${last ? fmtM(last.d) : '—'}</div><div class="m-sub">${last ? 'dernière visée' : 'De 1 à 30 m : putts et petites approches'}</div></div>
       <div class="btns"><button class="btn" data-a="m-vise">${I.target}Viser le drapeau</button></div>
       <div class="card pad mt m-how"><b>Comment faire</b><ol>
-        <li>Tenez-vous à la balle, l'iPhone <b>à hauteur des yeux</b>, bien droit.</li>
-        <li>Inclinez-le pour placer la <b>croix sur le pied du drapeau</b> (ou le bord du trou).</li>
-        <li>Touchez l'écran pour figer la mesure.</li></ol></div>
+        <li>Debout à votre balle, l'iPhone <b>à hauteur des yeux</b>, bien droit devant vous.</li>
+        <li>Alignez la <b>ligne jaune sur le mât</b> du drapeau, la <b>croix au pied du mât</b>.</li>
+        <li>Touchez l'écran : la distance est figée et enregistrée.</li></ol></div>
       <div class="gh">Réglage</div><div class="group plain">
-        <div class="field"><label>Ma taille</label><input type="number" inputmode="numeric" id="m-height" value="${s.height}" min="120" max="220" style="max-width:90px"><span class="muted">cm</span></div>
-        <button class="row" data-a="m-calib"><div class="main"><div class="t" style="color:var(--accent)">Étalonner sur une distance connue</div><div class="s">Hauteur de visée : ${eyeH().toFixed(2).replace('.', ',')} m${s.eyeH ? ' (étalonnée)' : ''}</div></div>${I.chev}</button></div>`;
-  } else if (M.mode === 'pas') {
-    body = `<div class="m-hero"><div class="m-big" id="m-steps">${M.steps}</div><div class="m-sub" id="m-stepdist">${M.steps ? `pas · ≈ ${fmtM(M.steps * s.stride)}` : 'pas'}</div></div>
-      <div class="btns"><button class="btn ${M.walking ? 'danger-fill' : ''}" data-a="m-walk">${M.walking ? 'Arrêter au trou' : 'Démarrer à la balle'}</button></div>
-      <div class="card pad mt m-how"><b>Comment faire</b><ol><li>Touchez « Démarrer » à votre balle, l'iPhone en main.</li><li>Marchez normalement jusqu'au trou.</li><li>Touchez « Arrêter » : l'accéléromètre a compté vos pas.</li></ol></div>
-      <div class="gh">Réglage</div><div class="group plain"><div class="field"><label>Longueur de mon pas</label><input type="number" inputmode="decimal" step="0.01" id="m-stride" value="${s.stride}" style="max-width:90px"><span class="muted">m</span></div></div>
-      <p class="foot">Astuce : marchez 10 m mesurés (par exemple au practice) et divisez par le nombre de pas pour trouver votre longueur de pas.</p>`;
+        <div class="field"><label>Ma taille</label><input type="number" inputmode="numeric" id="m-height" value="${s.height}" min="120" max="220" style="max-width:80px"><span class="muted">cm</span></div>
+        <div class="field"><label>Yeux à</label><span class="muted">${cm(eyeH())} m du sol${s.eyeH ? ' · étalonné' : ''}</span></div>
+        <button class="row" data-a="m-calib"><div class="main"><div class="t" style="color:var(--accent)">Étalonner sur une distance connue</div><div class="s">Pour une précision au centimètre</div></div>${I.chev}</button></div>`;
   } else {
-    const d = M.flag && S.pos ? dist(S.pos, M.flag) : null;
-    body = `<div class="m-hero"><div class="m-big" id="m-gps">${d != null ? fmtM(d) : '—'}</div><div class="m-sub" id="m-gpssub">${M.flag ? (S.pos ? `jusqu'au drapeau marqué · GPS ± ${Math.round(S.pos.acc || 0)} m` : 'Recherche du GPS…') : 'Pour les approches de 15 à 80 m'}</div></div>
-      <div class="btns"><button class="btn" data-a="m-flag">${M.marking ? '<span class="spin"></span> Mesure en cours…' : M.flag ? 'Remarquer le drapeau' : 'Je suis au drapeau : le marquer'}</button></div>
-      <div class="card pad mt m-how"><b>Comment faire</b><ol><li>Debout au drapeau, touchez « le marquer » et restez immobile 5 secondes.</li><li>Rejoignez votre balle : la distance se met à jour en direct.</li></ol></div>
-      <p class="foot">Le GPS d'un iPhone est précis à ± 3 à 5 m : très bien pour une approche, trop juste pour un putt. Pour un putt, utilisez la visée.</p>`;
+    body = `<div class="m-gps-card card"><div id="m-map"></div>
+        <div class="m-gps-read"><b id="m-gd">—</b><span id="m-gs">${M.flag ? 'Recherche du GPS…' : 'Touchez le green sur la carte'}</span></div>
+        <div class="m-q" id="m-q"></div>
+        ${M.marking ? `<div class="m-marking"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15.5" class="bg"/><circle cx="18" cy="18" r="15.5" class="fg" id="m-ring" stroke-dasharray="0 100"/></svg><span>Ne bougez plus…</span></div>` : ''}</div>
+      <div class="btns two"><button class="btn tinted" data-a="m-flag">${I.flag}${M.marking ? 'Marquage…' : 'Je suis au drapeau'}</button><button class="btn" data-a="m-save" ${M.flag && M.me ? '' : 'disabled'}>Enregistrer</button></div>
+      <p class="foot">Deux façons de placer le drapeau : <b>touchez-le sur la carte satellite</b>, ou allez dessus et touchez « Je suis au drapeau » (10 secondes immobile, moyenne de toutes les positions). Votre position est ensuite lissée en continu pour une distance stable.</p>`;
   }
-  const log = s.log.slice(0, 6);
+  const log = s.log.slice(0, 12);
   return header('Mesure', 'Putting · chipping') + seg + body
-    + (log.length ? `<h2 class="sec">Mes mesures</h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${I.target}</div><div class="main"><div class="t">${fmtM(x.d)} <span class="muted" style="font-weight:400">· ≈ ${paces(x.d)} pas</span></div><div class="s">${{ vise: 'Visée', pas: 'Pas', gps: 'GPS' }[x.m]} · ${new Date(x.t).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></div></div>`).join('')}</div>` : '')
+    + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main"><div class="t">${fmtM(x.d)}</div><div class="s">${x.m === 'gps' ? 'GPS' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
     + `<button class="pro-banner" data-a="tab" data-t="journal" style="margin-top:20px"><div class="ic" style="background:#0d6b45;color:#fff;width:40px;height:40px;border-radius:10px;display:grid;place-items:center">${I.train}</div><div class="main"><div class="t">Journal d'entraînement</div><div class="s">Vos séances de practice et de putting</div></div>${I.chev}</button>`;
 }
-function logMeasure(d, m) { const s = mset(); s.log.unshift({ d: Math.round(d * 10) / 10, m, t: Date.now() }); s.log = s.log.slice(0, 30); save(); }
 
-/* ---------- 1. Visée : trigonométrie ---------- */
+/* ================= Visée : trigonométrie ================= */
 function onBeta(e) { if (e.beta == null) return; M.betaBuf.push(e.beta); if (M.betaBuf.length > 12) M.betaBuf.shift(); }
 async function openVise(calib = null) {
-  if (!(await askMotion('orientation'))) return toast('Autorisez « Mouvement et orientation » pour viser');
+  if (!(await askMotion())) return toast('Autorisez « Mouvement et orientation » pour viser');
   M.frozen = null; M.betaBuf = []; M.calib = calib;
   const o = $('#mesure'); o.classList.add('on');
-  o.innerHTML = `<video id="m-video" playsinline muted autoplay></video><div class="m-cross"><i></i></div>
-    <div class="m-read"><b id="m-d">—</b><span id="m-p"></span></div><div class="m-hint" id="m-hint">${calib ? `Visez le pied d'un objet à exactement ${calib} m` : 'Croix sur le pied du drapeau, puis touchez l\'écran'}</div>
-    <div class="m-level" id="m-level"></div><button class="vs-close" data-a="m-close">Fermer</button>`;
+  o.innerHTML = `<video id="m-video" playsinline muted autoplay></video>
+    <div class="m-mast"><i class="pole"></i><i class="flag"></i><i class="base"></i><i class="ring"></i></div>
+    <div class="m-read"><b id="m-d">—</b><span id="m-p"></span></div>
+    <div class="m-hint">${calib ? `Croix au pied d'un objet situé à exactement ${String(calib).replace('.', ',')} m, puis touchez l'écran` : 'Ligne jaune sur le mât, croix au pied du mât, puis touchez l\'écran'}</div>
+    <div class="m-level" id="m-level"><i></i></div><button class="vs-close" data-a="m-close">Fermer</button>`;
   try { M.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); $('#m-video').srcObject = M.stream; } catch { /* la visée marche aussi sans image */ }
   window.addEventListener('deviceorientation', onBeta, true);
-  o.onclick = (e) => { if (e.target.closest('button')) return; tapVise(); };
+  o.onclick = (e) => { if (!e.target.closest('button')) tapVise(); };
   loopVise();
 }
-function tiltDeg() { // angle de la visée sous l'horizon, en degrés (iPhone tenu en portrait)
+function tiltDeg() { // angle sous l'horizon (iPhone en portrait, beta = 90° quand il est vertical)
   if (!M.betaBuf.length) return null;
-  const b = M.betaBuf.reduce((a, x) => a + x, 0) / M.betaBuf.length;
-  return 90 - b;
+  return 90 - M.betaBuf.reduce((a, x) => a + x, 0) / M.betaBuf.length;
 }
 function loopVise() {
   M.raf = requestAnimationFrame(loopVise);
-  const t = M.frozen ?? tiltDeg(), dEl = $('#m-d'), pEl = $('#m-p'), lv = $('#m-level');
+  const t = M.frozen ?? tiltDeg(), dEl = $('#m-d'), pEl = $('#m-p');
+  if (!dEl) return;
   if (t == null) { dEl.textContent = '…'; pEl.textContent = 'Inclinez l\'iPhone'; return; }
-  lv.style.transform = `translateY(${Math.max(-120, Math.min(120, -(t) * 6))}px)`;
-  if (M.calib) { dEl.textContent = t > 0.5 ? `${(M.calib * Math.tan(t * RAD)).toFixed(2).replace('.', ',')} m` : '—'; pEl.textContent = 'hauteur de visée'; return; }
-  if (t < 1) { dEl.textContent = '> 50 m'; pEl.textContent = 'Visez plus bas, sur le pied du drapeau'; return; }
+  $('#m-level i').style.transform = `translateY(${Math.max(-60, Math.min(60, t * 3))}px)`;
+  if (M.calib) { dEl.textContent = t > 0.5 ? `${cm(M.calib * Math.tan(t * RAD))} m` : '—'; pEl.textContent = 'hauteur de vos yeux'; return; }
+  if (t < 1) { dEl.textContent = '> 50 m'; pEl.textContent = 'Croix plus bas, au pied du mât'; return; }
   if (t > 80) { dEl.textContent = '—'; pEl.textContent = 'Tenez l\'iPhone droit, à hauteur des yeux'; return; }
-  const d = eyeH() / Math.tan(t * RAD);
-  dEl.textContent = fmtM(d); pEl.textContent = `≈ ${paces(d)} pas${M.frozen != null ? ' · figé' : ''}`;
+  dEl.textContent = fmtM(eyeH() / Math.tan(t * RAD)); pEl.textContent = M.frozen != null ? 'figé · touchez pour reprendre' : 'touchez pour figer';
 }
 function tapVise() {
   const t = tiltDeg(); if (t == null) return;
   if (M.calib) {
-    if (t < 0.5) return toast('Visez le pied de l\'objet');
+    if (t < 0.5) return toast('Croix au pied de l\'objet');
     mset().eyeH = Math.round(M.calib * Math.tan(t * RAD) * 1000) / 1000; save();
-    toast(`Étalonné : hauteur de visée ${mset().eyeH.toFixed(2).replace('.', ',')} m`); return closeVise();
+    toast(`Étalonné : vos yeux à ${cm(mset().eyeH)} m`); return closeVise();
   }
   if (M.frozen != null) { M.frozen = null; return; }
   if (t < 1 || t > 80) return;
-  M.frozen = t; const d = eyeH() / Math.tan(t * RAD); logMeasure(d, 'vise');
+  M.frozen = t; logMeasure(eyeH() / Math.tan(t * RAD), 'vise');
   if (navigator.vibrate) navigator.vibrate(40);
 }
 function closeVise() {
@@ -100,65 +98,119 @@ function closeVise() {
   M.stream?.getTracks().forEach((x) => x.stop()); M.stream = null; $('#mesure').classList.remove('on'); render();
 }
 
-/* ---------- 2. Pas : podomètre ---------- */
-function onStepMotion(e) {
-  const a = e.accelerationIncludingGravity; if (!a) return;
-  const g = Math.hypot(a.x || 0, a.y || 0, a.z || 0), now = Date.now();
-  // filtre passe-bas puis détection des pics (un pic par pas)
-  M.lp = M.lp == null ? g : M.lp * 0.8 + g * 0.2;
-  M.accBuf.push(M.lp); if (M.accBuf.length > 3) M.accBuf.shift();
-  if (M.accBuf.length === 3 && M.accBuf[1] > M.accBuf[0] && M.accBuf[1] >= M.accBuf[2] && M.accBuf[1] > 10.6 && now - M.lastStep > 280) {
-    M.lastStep = now; M.steps++;
-    const s = $('#m-steps'), d = $('#m-stepdist');
-    if (s) s.textContent = M.steps; if (d) d.textContent = `pas · ≈ ${fmtM(M.steps * mset().stride)}`;
-  }
+/* ================= GPS de précision ================= */
+// 1. Lissage : moyenne des positions des 8 dernières secondes, pondérée par 1/précision² et par la fraîcheur.
+function pushFix() {
+  if (!S.pos) return;
+  const now = Date.now(), last = M.fix[M.fix.length - 1];
+  if (last && last.lat === S.pos.lat && last.lon === S.pos.lon) { last.t = now; } else M.fix.push({ ...S.pos, t: now });
+  const moving = (S.pos.speed || 0) > 0.7, win = moving ? 2500 : 8000;
+  M.fix = M.fix.filter((f) => now - f.t < win);
+  let W = 0, la = 0, lo = 0;
+  for (const f of M.fix) { const w = (1 / Math.max(2, f.acc || 10) ** 2) * (1 - (now - f.t) / (win * 1.2)); W += w; la += f.lat * w; lo += f.lon * w; }
+  const acc = Math.max(1, Math.min(...M.fix.map((f) => f.acc || 10)) / Math.sqrt(Math.min(M.fix.length, 6)));
+  M.me = W ? { lat: la / W, lon: lo / W, acc } : null;
 }
-async function toggleWalk() {
-  if (M.walking) {
-    window.removeEventListener('devicemotion', onStepMotion); M.walking = false;
-    if (M.steps) logMeasure(M.steps * mset().stride, 'pas');
-    return render();
-  }
-  if (!(await askMotion('motion'))) return toast('Autorisez « Mouvement et orientation »');
-  M.steps = 0; M.accBuf = []; M.lp = null; M.walking = true;
-  window.addEventListener('devicemotion', onStepMotion); render();
-}
-
-/* ---------- 3. GPS moyenné ---------- */
+// 2. Marquage du drapeau : 10 s de positions, rejet des valeurs aberrantes, moyenne pondérée.
 function markFlag() {
-  if (!S.pos) return toast('GPS pas encore disponible');
-  M.marking = true; M.gpsBuf = []; render();
-  const t0 = Date.now(), id = setInterval(() => {
-    if (S.pos) M.gpsBuf.push({ ...S.pos });
-    if (Date.now() - t0 > 5000) {
-      clearInterval(id); M.marking = false;
-      const w = M.gpsBuf.map((p) => 1 / Math.max(1, p.acc || 5) ** 2), W = w.reduce((a, x) => a + x, 0) || 1;
-      M.flag = { lat: M.gpsBuf.reduce((a, p, i) => a + p.lat * w[i], 0) / W, lon: M.gpsBuf.reduce((a, p, i) => a + p.lon * w[i], 0) / W };
-      toast('Drapeau marqué : rejoignez votre balle'); render();
-    }
-  }, 500);
+  if (!S.pos) return toast('GPS pas encore disponible, patientez');
+  M.marking = true; M.markT0 = Date.now(); M.markBuf = []; render();
+  const id = setInterval(() => {
+    if (S.pos) M.markBuf.push({ ...S.pos });
+    const k = Math.min(1, (Date.now() - M.markT0) / 10000), ring = $('#m-ring');
+    if (ring) ring.setAttribute('stroke-dasharray', `${k * 97.4} 100`);
+    if (k < 1) return;
+    clearInterval(id); M.marking = false;
+    const b = M.markBuf.length ? M.markBuf : [S.pos];
+    const c0 = { lat: b.reduce((a, p) => a + p.lat, 0) / b.length, lon: b.reduce((a, p) => a + p.lon, 0) / b.length };
+    const d = b.map((p) => dist(p, c0)), sd = Math.sqrt(d.reduce((a, x) => a + x * x, 0) / d.length) || 0;
+    const keep = b.filter((p, i) => d[i] <= Math.max(3, 2 * sd));
+    const w = keep.map((p) => 1 / Math.max(2, p.acc || 10) ** 2), W = w.reduce((a, x) => a + x, 0);
+    M.flag = { lat: keep.reduce((a, p, i) => a + p.lat * w[i], 0) / W, lon: keep.reduce((a, p, i) => a + p.lon * w[i], 0) / W,
+      acc: Math.max(1, Math.min(...keep.map((p) => p.acc || 10)) / Math.sqrt(keep.length)) };
+    M.flagSrc = 'gps'; if (navigator.vibrate) navigator.vibrate([40, 60, 40]);
+    toast(`Drapeau marqué (± ${Math.round(M.flag.acc)} m) : rejoignez votre balle`); render();
+  }, 400);
 }
-function updateMesureGPS() {
-  if (S.tab !== 'mesure' || M.mode !== 'gps' || !M.flag || !S.pos) return;
-  const e = $('#m-gps'), s = $('#m-gpssub'); if (!e) return;
-  const d = dist(S.pos, M.flag); e.textContent = fmtM(d); s.textContent = `jusqu'au drapeau marqué · GPS ± ${Math.round(S.pos.acc || 0)} m`;
+const SAT2 = { version: 8, sources: { sat: { type: 'raster', tileSize: 256, maxzoom: 19, attribution: '© Esri, Maxar',
+  tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'] } }, layers: [{ id: 'sat', type: 'raster', source: 'sat' }] };
+function circleF(c, r, n = 48) { const pts = []; for (let i = 0; i <= n; i++) pts.push(LL(dest(c, (i * 360) / n, r))); return { type: 'Feature', properties: { r }, geometry: { type: 'LineString', coordinates: pts } }; }
+function afterMesure() {
+  if (M.map) { M.map.remove(); M.map = null; M.mk = {}; }
+  if (M.mode !== 'gps' || !$('#m-map') || typeof maplibregl === 'undefined') return;
+  const c = M.flag || M.me || S.pos || HOME;
+  const map = (M.map = new maplibregl.Map({ container: 'm-map', style: SAT2, center: LL(c), zoom: 18, attributionControl: false, dragRotate: false, pitchWithRotate: false, maxZoom: 21, fadeDuration: 0 }));
+  map.touchZoomRotate.disableRotation();
+  map.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-left');
+  const setup = () => {
+    if (map._ready) return; map._ready = true;
+    map.addSource('rings', { type: 'geojson', data: fc([]) });
+    map.addLayer({ id: 'rings', type: 'line', source: 'rings', paint: { 'line-color': '#ffffff', 'line-opacity': 0.55, 'line-width': 1.5, 'line-dasharray': [2, 2] } });
+    map.addSource('acc', { type: 'geojson', data: fc([]) });
+    map.addLayer({ id: 'acc', type: 'line', source: 'acc', paint: { 'line-color': '#4aa3ff', 'line-width': 2, 'line-opacity': 0.8 } });
+    map.addSource('line', { type: 'geojson', data: fc([]) });
+    map.addLayer({ id: 'line', type: 'line', source: 'line', paint: { 'line-color': '#ffd23f', 'line-width': 3 }, layout: { 'line-cap': 'round' } });
+    M.mk.flag = new maplibregl.Marker({ element: el('mk-pin', I.flag), draggable: true }).setLngLat(LL(c)).addTo(map);
+    M.mk.flag.on('dragend', () => { const l = M.mk.flag.getLngLat(); M.flag = { lat: l.lat, lon: l.lng, acc: 1 }; M.flagSrc = 'map'; tickGPS(); });
+    M.mk.me = new maplibregl.Marker({ element: el('mk-me') }).setLngLat(LL(c)).addTo(map);
+    map.on('click', (e) => { M.flag = { lat: e.lngLat.lat, lon: e.lngLat.lng, acc: 1 }; M.flagSrc = 'map'; if (navigator.vibrate) navigator.vibrate(30); tickGPS(true); });
+    tickGPS(true);
+  };
+  const wait = () => (map.isStyleLoaded() ? setup() : setTimeout(wait, 60)); map.on('load', setup); wait();
 }
-setInterval(updateMesureGPS, 1000);
+function tickGPS(fit = false) {
+  pushFix();
+  if (S.tab !== 'mesure' || M.mode !== 'gps' || !M.map?._ready) return;
+  const me = M.me, f = M.flag, gd = $('#m-gd'), gs = $('#m-gs'), q = $('#m-q');
+  const sb = $('[data-a=m-save]'); if (sb) sb.disabled = !(f && me);
+  M.mk.flag.getElement().style.display = f ? '' : 'none';
+  M.mk.me.getElement().style.display = me ? '' : 'none';
+  if (f) M.mk.flag.setLngLat(LL(f));
+  if (me) M.mk.me.setLngLat(LL(me));
+  M.map.getSource('rings').setData(fc(f ? [5, 10, 20, 30, 50].map((r) => circleF(f, r)) : []));
+  M.map.getSource('acc').setData(fc(me ? [circleF(me, me.acc)] : []));
+  M.map.getSource('line').setData(fc(f && me ? [lineF([me, f])] : []));
+  if (q) { const a = me?.acc ?? 99, lvl = a <= 3 ? 4 : a <= 5 ? 3 : a <= 8 ? 2 : 1;
+    q.innerHTML = `<span class="bars">${[1, 2, 3, 4].map((i) => `<i class="${i <= lvl ? 'on' : ''}" style="height:${4 + i * 3}px"></i>`).join('')}</span>${me ? `± ${Math.round(a)} m` : 'GPS…'}`; }
+  if (f && me) {
+    const d = dist(me, f), target = d;
+    M.shown = M.shown == null ? target : M.shown + (target - M.shown) * 0.35; // le chiffre glisse doucement
+    gd.textContent = fmtM(M.shown);
+    const zone = d <= 5 ? 'Zone de putt' : d <= 10 ? 'Zone de chip' : d <= 30 ? 'Petite approche' : d <= 80 ? 'Approche' : 'Plein coup';
+    gs.textContent = `${zone} · ± ${Math.round(Math.hypot(me.acc, f.acc || 1))} m`;
+    if (fit) { const b = new maplibregl.LngLatBounds(LL(me), LL(me)).extend(LL(f)); M.map.fitBounds(b, { padding: { top: 150, bottom: 50, left: 50, right: 50 }, maxZoom: 19.5, duration: 0 }); }
+  } else if (f) { gd.textContent = '—'; gs.textContent = 'Recherche de votre position…'; if (fit) M.map.jumpTo({ center: LL(f), offset: [0, 50] }); }
+  else { gd.textContent = '—'; gs.textContent = 'Touchez le green sur la carte'; if (fit && me) M.map.jumpTo({ center: LL(me), zoom: 18.5 }); }
+}
+setInterval(() => tickGPS(false), 700);
 
-/* ---------- Actions ---------- */
+/* ================= Historiques ================= */
+function clearHistory(kind) {
+  const labels = { mesures: 'toutes vos mesures', rounds: 'toutes vos parties', sessions: 'toutes vos séances', swings: 'toutes vos vidéos de swing' };
+  if (!confirm(`Effacer ${labels[kind]} ? C'est définitif.`)) return;
+  if (kind === 'mesures') mset().log = [];
+  if (kind === 'rounds') db.rounds = [];
+  if (kind === 'sessions') db.sessions = [];
+  if (kind === 'swings') { vAll().then((all) => Promise.all(all.map((x) => vDel(x.id)))).then(loadSwings); }
+  save(); closeSheet(); render(); toast('Historique effacé');
+}
+
+/* ================= Actions ================= */
 Object.assign(A, {
-  'm-mode': (b) => { if (M.walking) toggleWalk(); M.mode = b.dataset.v; render(); },
+  'm-mode': (b) => { M.mode = b.dataset.v; render(); },
   'm-vise': () => openVise(),
   'm-close': closeVise,
-  'm-walk': toggleWalk,
   'm-flag': () => { if (!M.marking) markFlag(); },
+  'm-save': () => { if (!M.flag || !M.me) return toast('Il faut le drapeau et votre position'); logMeasure(dist(M.me, M.flag), 'gps'); render(); toast('Distance enregistrée'); },
+  'm-del': (b) => { const s = mset(); s.log = s.log.filter((x) => String(x.t) !== b.dataset.t); save(); render(); },
+  'm-clear': () => clearHistory('mesures'),
+  'clear-hist': (b) => clearHistory(b.dataset.k),
   'm-calib': () => {
-    const v = prompt('Distance exacte entre vous et l\'objet visé (en mètres), par exemple 5 :', '5');
+    const v = prompt('Distance exacte entre vous et l\'objet visé, en mètres (par exemple 3) :', '3');
     const d = parseFloat(String(v || '').replace(',', '.')); if (!(d > 0.5 && d < 40)) return;
     openVise(d);
   },
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 'm-height') { const v = +e.target.value; if (v > 100 && v < 230) { mset().height = v; delete mset().eyeH; save(); render(); } }
-  if (e.target.id === 'm-stride') { const v = parseFloat(String(e.target.value).replace(',', '.')); if (v > 0.3 && v < 1.5) { mset().stride = v; save(); render(); } }
 });
