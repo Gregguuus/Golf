@@ -6,7 +6,22 @@
 const M = { mode: 'vise', betaBuf: [], frozen: null, raf: 0, stream: null,
   flag: null, flagSrc: '', marking: false, markT0: 0, markBuf: [], fix: [], me: null, map: null, mk: {}, shown: null };
 const mset = () => { const s = (db.settings.mesure ||= {}); s.height ||= 175; s.eyeK ||= 0.936; s.log ||= []; return s; };
-const eyeH = () => { const s = mset(); return s.eyeH || (s.height / 100) * s.eyeK; };
+const eyeH = () => { const s = mset(); return s.fit?.h || (s.height / 100) * s.eyeK; };
+const bias = () => mset().fit?.b || 0; // décalage du capteur, en degrés
+const distOf = (t) => eyeH() / Math.tan((t + bias()) * RAD);
+function fitCal() { // moindres carrés : pour chaque δ testé, h a une solution exacte ; on garde le meilleur couple
+  const s = mset(), P = (s.cal || []).filter((p) => p.d > 0 && p.t > 0.5);
+  if (!P.length) { delete s.fit; return; }
+  let best = null;
+  const span = P.length >= 2 ? 3 : 0;
+  for (let b = -span; b <= span + 1e-9; b += 0.02) {
+    const k = P.map((p) => 1 / Math.tan((p.t + b) * RAD));
+    const h = P.reduce((a, p, i) => a + p.d * k[i], 0) / k.reduce((a, x) => a + x * x, 0);
+    const err = Math.sqrt(P.reduce((a, p, i) => a + (h * k[i] - p.d) ** 2, 0) / P.length);
+    if (!best || err < best.err) best = { h, b, err };
+  }
+  s.fit = { h: Math.round(best.h * 1000) / 1000, b: Math.round(best.b * 100) / 100, err: best.err, n: P.length };
+}
 const fmtM = (m) => (m < 10 ? m.toFixed(1).replace('.', ',') : Math.round(m)) + ' m';
 const cm = (m) => m.toFixed(2).replace('.', ',');
 
@@ -34,8 +49,12 @@ function vMesure() {
         <li>Touchez l'écran : la distance est figée et enregistrée.</li></ol></div>
       <div class="gh">Réglage</div><div class="group plain">
         <div class="field"><label>Ma taille</label><input type="number" inputmode="numeric" id="m-height" value="${s.height}" min="120" max="220" style="max-width:80px"><span class="muted">cm</span></div>
-        <div class="field"><label>Yeux à</label><span class="muted">${cm(eyeH())} m du sol${s.eyeH ? ' · étalonné' : ''}</span></div>
-        <button class="row" data-a="m-calib"><div class="main"><div class="t" style="color:var(--accent)">Étalonner sur une distance connue</div><div class="s">Pour une précision au centimètre</div></div>${I.chev}</button></div>`;
+        <div class="field"><label>Yeux à</label><span class="muted">${cm(eyeH())} m du sol${s.fit ? ' · étalonné' : ''}</span></div></div>
+      <div class="gh">Étalonnage ${s.fit ? `· ${s.fit.n} point${s.fit.n > 1 ? 's' : ''} · écart moyen ${Math.round(s.fit.err * 100)} cm` : ''}</div>
+      <div class="group plain">${(s.cal || []).map((p, i) => `<div class="row"><div class="main"><div class="t">${String(p.d).replace('.', ',')} m</div><div class="s">l'app aurait dit ${fmtM(distOf(p.t))}</div></div><button class="del" data-a="m-cal-del" data-i="${i}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}
+        <button class="row" data-a="m-calib"><div class="main"><div class="t" style="color:var(--accent)">${(s.cal || []).length ? 'Ajouter un point' : 'Étalonner'}</div><div class="s">Posez une balle à 2, 5, puis 10 m mesurés au mètre ruban et visez-la</div></div>${I.chev}</button>
+        ${(s.cal || []).length ? '<button class="row" data-a="m-cal-reset"><div class="main"><div class="t" style="color:var(--red)">Recommencer l\'étalonnage</div></div></button>' : ''}</div>
+      <p class="foot">Avec 2 points ou plus, l'app corrige à la fois la hauteur de vos yeux et le petit décalage du capteur de votre iPhone. Visez toujours de la même façon : debout, iPhone à hauteur des yeux.</p>`;
   } else {
     body = `<div class="m-gps-card card"><div id="m-map"></div>
         <div class="m-gps-read"><b id="m-gd">—</b><span id="m-gs">${M.flag ? 'Recherche du GPS…' : 'Touchez le green sur la carte'}</span></div>
@@ -47,11 +66,17 @@ function vMesure() {
   const log = s.log.slice(0, 12);
   return header('Mesure', 'Putting · chipping') + seg + body
     + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main"><div class="t">${fmtM(x.d)}</div><div class="s">${x.m === 'gps' ? 'GPS' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
-    + `<button class="pro-banner" data-a="tab" data-t="journal" style="margin-top:20px"><div class="ic" style="background:#0d6b45;color:#fff;width:40px;height:40px;border-radius:10px;display:grid;place-items:center">${I.train}</div><div class="main"><div class="t">Journal d'entraînement</div><div class="s">Vos séances de practice et de putting</div></div>${I.chev}</button>`;
+    + `<button class="pro-banner" data-a="tab" data-t="train" style="margin-top:20px"><div class="ic" style="background:#0d6b45;color:#fff;width:40px;height:40px;border-radius:10px;display:grid;place-items:center">${I.train}</div><div class="main"><div class="t">Journal d'entraînement</div><div class="s">Vos séances de practice et de putting</div></div>${I.chev}</button>`;
 }
 
 /* ================= Visée : trigonométrie ================= */
-function onBeta(e) { if (e.beta == null) return; M.betaBuf.push(e.beta); if (M.betaBuf.length > 12) M.betaBuf.shift(); }
+function onBeta(e) {
+  if (e.beta == null) return;
+  // axe de la caméra : angle sous l'horizon = asin(cos β · cos γ) ; vaut 90 - β quand l'iPhone n'est pas penché sur le côté
+  const t = Math.asin(Math.max(-1, Math.min(1, Math.cos(e.beta * RAD) * Math.cos((e.gamma || 0) * RAD)))) / RAD;
+  M.betaBuf.push({ t, at: performance.now() });
+  const lim = performance.now() - 900; while (M.betaBuf.length && M.betaBuf[0].at < lim) M.betaBuf.shift();
+}
 async function openVise(calib = null) {
   if (!(await askMotion())) return toast('Autorisez « Mouvement et orientation » pour viser');
   M.frozen = null; M.betaBuf = []; M.calib = calib;
@@ -60,37 +85,46 @@ async function openVise(calib = null) {
     <div class="m-mast"><i class="pole"></i><i class="flag"></i><i class="base"></i><i class="ring"></i></div>
     <div class="m-read"><b id="m-d">—</b><span id="m-p"></span></div>
     <div class="m-hint">${calib ? `Croix au pied d'un objet situé à exactement ${String(calib).replace('.', ',')} m, puis touchez l'écran` : 'Ligne jaune sur le mât, croix au pied du mât, puis touchez l\'écran'}</div>
-    <div class="m-level" id="m-level"><i></i></div><button class="vs-close" data-a="m-close">Fermer</button>`;
+    <div class="m-level" id="m-level"><i></i></div><div class="m-stab" id="m-stab"></div><button class="vs-close" data-a="m-close">Fermer</button>`;
   try { M.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); $('#m-video').srcObject = M.stream; } catch { /* la visée marche aussi sans image */ }
   window.addEventListener('deviceorientation', onBeta, true);
   o.onclick = (e) => { if (!e.target.closest('button')) tapVise(); };
   loopVise();
 }
-function tiltDeg() { // angle sous l'horizon (iPhone en portrait, beta = 90° quand il est vertical)
-  if (!M.betaBuf.length) return null;
-  return 90 - M.betaBuf.reduce((a, x) => a + x, 0) / M.betaBuf.length;
+function tiltDeg() { // moyenne robuste des 0,9 dernière seconde (médiane ± 0,6°)
+  const a = M.betaBuf.map((x) => x.t); if (!a.length) return null;
+  const med = [...a].sort((x, y) => x - y)[a.length >> 1], k = a.filter((x) => Math.abs(x - med) < 0.6);
+  return k.reduce((s, x) => s + x, 0) / k.length;
 }
+function tiltSD() { const a = M.betaBuf.map((x) => x.t); if (a.length < 5) return 9; const m = a.reduce((s, x) => s + x, 0) / a.length; return Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / a.length); }
+const precisionOf = (t) => (eyeH() * 0.15 * RAD) / Math.sin(Math.max(1, t + bias()) * RAD) ** 2 + (mset().fit?.err || 0); // capteur ± 0,15° + écart de l'étalonnage
 function loopVise() {
   M.raf = requestAnimationFrame(loopVise);
   const t = M.frozen ?? tiltDeg(), dEl = $('#m-d'), pEl = $('#m-p');
   if (!dEl) return;
   if (t == null) { dEl.textContent = '…'; pEl.textContent = 'Inclinez l\'iPhone'; return; }
   $('#m-level i').style.transform = `translateY(${Math.max(-60, Math.min(60, t * 3))}px)`;
-  if (M.calib) { dEl.textContent = t > 0.5 ? `${cm(M.calib * Math.tan(t * RAD))} m` : '—'; pEl.textContent = 'hauteur de vos yeux'; return; }
+  if (M.calib) { dEl.textContent = `${String(M.calib).replace('.', ',')} m`; pEl.textContent = tiltSD() < 0.15 ? 'stable : touchez pour enregistrer ce point' : 'Stabilisez l\'iPhone sur la cible'; return; }
   if (t < 1) { dEl.textContent = '> 50 m'; pEl.textContent = 'Croix plus bas, au pied du mât'; return; }
   if (t > 80) { dEl.textContent = '—'; pEl.textContent = 'Tenez l\'iPhone droit, à hauteur des yeux'; return; }
-  dEl.textContent = fmtM(eyeH() / Math.tan(t * RAD)); pEl.textContent = M.frozen != null ? 'figé · touchez pour reprendre' : 'touchez pour figer';
+  const d = distOf(t), pr = precisionOf(t), sd = tiltSD();
+  dEl.textContent = fmtM(d);
+  const st = $('#m-stab'); if (st) { const k = Math.max(0, Math.min(1, 1 - (sd - 0.08) / 0.6)); st.style.setProperty('--k', k); st.classList.toggle('ok', sd < 0.15); }
+  if (M.frozen != null) { pEl.textContent = `± ${pr < 1 ? Math.round(pr * 100) + ' cm' : fmtM(pr)} · figé · touchez pour reprendre`; return; }
+  pEl.textContent = sd < 0.15 ? `± ${pr < 1 ? Math.round(pr * 100) + ' cm' : fmtM(pr)} · ne bougez plus…` : 'Stabilisez l\'iPhone';
+  // capture automatique : 1,2 s parfaitement immobile sur la cible
+  if (sd < 0.15) { M.still ||= performance.now(); if (performance.now() - M.still > 1200 && !M.calib) tapVise(); } else M.still = 0;
 }
 function tapVise() {
   const t = tiltDeg(); if (t == null) return;
   if (M.calib) {
     if (t < 0.5) return toast('Croix au pied de l\'objet');
-    mset().eyeH = Math.round(M.calib * Math.tan(t * RAD) * 1000) / 1000; save();
-    toast(`Étalonné : vos yeux à ${cm(mset().eyeH)} m`); return closeVise();
+    const s = mset(); (s.cal ||= []).push({ d: M.calib, t: Math.round(t * 1000) / 1000, at: Date.now() }); fitCal(); save();
+    toast(`Point ${s.cal.length} enregistré`); return closeVise();
   }
-  if (M.frozen != null) { M.frozen = null; return; }
+  if (M.frozen != null) { M.frozen = null; M.still = 0; return; }
   if (t < 1 || t > 80) return;
-  M.frozen = t; logMeasure(eyeH() / Math.tan(t * RAD), 'vise');
+  M.frozen = t; M.still = 0; logMeasure(distOf(t), 'vise');
   if (navigator.vibrate) navigator.vibrate(40);
 }
 function closeVise() {
@@ -205,12 +239,15 @@ Object.assign(A, {
   'm-del': (b) => { const s = mset(); s.log = s.log.filter((x) => String(x.t) !== b.dataset.t); save(); render(); },
   'm-clear': () => clearHistory('mesures'),
   'clear-hist': (b) => clearHistory(b.dataset.k),
+  'm-cal-del': (b) => { const s = mset(); s.cal.splice(+b.dataset.i, 1); fitCal(); save(); render(); },
+  'm-cal-reset': () => { if (!confirm('Effacer tous les points d\'étalonnage ?')) return; const s = mset(); s.cal = []; delete s.fit; delete s.eyeH; save(); render(); },
   'm-calib': () => {
-    const v = prompt('Distance exacte entre vous et l\'objet visé, en mètres (par exemple 3) :', '3');
+    const n = (mset().cal || []).length, sug = [2, 5, 10, 15][n] || 8;
+    const v = prompt(`Distance exacte entre vos pieds et la balle visée, en mètres (par exemple ${sug}) :`, String(sug));
     const d = parseFloat(String(v || '').replace(',', '.')); if (!(d > 0.5 && d < 40)) return;
     openVise(d);
   },
 });
 document.addEventListener('change', (e) => {
-  if (e.target.id === 'm-height') { const v = +e.target.value; if (v > 100 && v < 230) { mset().height = v; delete mset().eyeH; save(); render(); } }
+  if (e.target.id === 'm-height') { const v = +e.target.value; if (v > 100 && v < 230) { mset().height = v; save(); render(); } }
 });
