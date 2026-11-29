@@ -1,0 +1,128 @@
+/* Mon Golf — Entraînement : journal des séances relié aux signets Instagram « Golf » (exercices).
+   Les signets sont chiffrés (signets/data/*.bin) ; la clé reste sur l'iPhone (localStorage « sg-k »). */
+'use strict';
+
+const E = { seg: 'journal', theme: 'Tous', q: '', golf: null, err: null, loading: false, thumbs: {}, packs: {} };
+const THEMES = [
+  ['Putting', /\bputt|putting|green\b|ligne de putt|lecture de green|dosage/i],
+  ['Chipping', /\bchip|chipping|approche|pitch|wedge|lob|flop|petit jeu|short game/i],
+  ['Bunker', /bunker|sable|\bsand\b/i],
+  ['Drive', /\bdrive|driver|mise en jeu|tee shot|vitesse de club|club ?speed|distance/i],
+  ['Fers', /\bfers?\b|\birons?\b|contact|compression|divot|frappe/i],
+  ['Mental', /mental|routine|stratégi|strategy|course management|confiance|concentration|pression/i],
+  ['Physique', /mobilit|souplesse|stretch|fitness|gym|muscu|gainage|exercice physique|workout/i],
+  ['Swing', /swing|backswing|downswing|transition|rotation|hanche|épaule|grip|posture|setup|alignement|tempo|plan de swing/i],
+];
+const themeOf = (b) => { const t = `${b.title} ${b.snippet} ${b.caption || ''}`; for (const [k, re] of THEMES) if (re.test(t)) return k; return 'Swing'; };
+const sigKey = () => { try { return localStorage.getItem('sg-k'); } catch { return null; } };
+const plan = () => (db.plan ||= []);
+
+async function loadGolfSignets() {
+  if (E.golf || E.loading || !sigKey() || !window.SG) return;
+  E.loading = true; E.err = null;
+  try {
+    const m = await SG.json('signets/data/meta.bin');
+    let ov = {}; try { ov = JSON.parse(localStorage.getItem('sg-ov') || '{}'); } catch {}
+    E.golf = m.b.map((x) => ({ id: x.id, url: x.u, author: x.a, title: x.t || '', snippet: x.s || '', category: ov[x.a] || x.c, tp: x.tp, ts: x.ts || 0, caption: x.cap || '' }))
+      .filter((b) => b.category === 'Golf').map((b) => ({ ...b, theme: themeOf(b) })).sort((a, b) => b.ts - a.ts);
+  } catch (e) { E.err = String(e.message || e); }
+  E.loading = false;
+  if (S.tab === 'train' || S.tab === 'today') render();
+}
+async function loadThumbs(list) { // miniatures WebP chiffrées, par paquet
+  const need = [...new Set(list.filter((b) => b.tp != null && !E.thumbs[b.id]).map((b) => b.tp))];
+  for (const tp of need) {
+    if (E.packs[tp]) continue;
+    E.packs[tp] = SG.json(`signets/data/t-${tp}.bin`).then((o) => Object.assign(E.thumbs, o)).catch(() => {});
+    await E.packs[tp];
+    $$('img[data-sth]').forEach((im) => { const t = E.thumbs[im.dataset.sth]; if (t) im.src = 'data:image/webp;base64,' + t; });
+  }
+}
+const sigById = (id) => E.golf?.find((b) => b.id === id);
+const thumbTag = (b) => (E.thumbs[b.id] ? `<img src="data:image/webp;base64,${E.thumbs[b.id]}" alt="">` : b.tp != null ? `<img data-sth="${esc(b.id)}" alt="">` : `<img src="${SG.cover({ ...b, category: 'Golf' })}" alt="">`);
+const drillStats = (id) => { const ss = db.sessions.filter((s) => (s.drills || []).includes(id)); return { n: ss.length, last: ss[0]?.date }; };
+
+/* ================= Écran Entraînement ================= */
+function vTrain() {
+  const seg = `<div class="seg" style="margin-bottom:6px">${[['journal', 'Journal'], ['ex', `Exercices${E.golf ? ' · ' + E.golf.length : ''}`]].map(([k, l]) => `<button data-a="t-seg" data-v="${k}" class="${E.seg === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  if (!sigKey() && E.seg === 'ex') return header('Entraînement') + seg + `<div class="card pad mt" style="text-align:center"><b>Vos exercices viennent de vos signets Instagram « Golf »</b><p class="muted" style="font-size:15px">Collez une fois votre lien personnel Signets pour les afficher ici.</p><div class="btns"><button class="btn" data-a="sig-link">Relier mes signets</button></div></div>`;
+  if (E.seg === 'ex') { loadGolfSignets(); return header('Entraînement') + seg + exercisesHTML(); }
+  const month = isoDay().slice(0, 7), ms = db.sessions.filter((s) => s.date.startsWith(month));
+  const pl = plan().map(sigById).filter(Boolean);
+  if (sigKey()) loadGolfSignets();
+  return header('Entraînement', '', `<button class="icon-btn" data-a="new-session" aria-label="Nouvelle séance">${I.plus}</button>`) + seg
+    + `<h2 class="sec" style="margin-top:14px">Ce mois-ci</h2>` + tiles([[ms.length, 'Séances'], [(sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h', 'Temps total'], [sum(ms, (s) => (s.drills || []).length), 'Exercices faits']])
+    + `<div class="btns"><button class="btn" data-a="new-session">${I.plus}Nouvelle séance</button></div>`
+    + `<h2 class="sec">À travailler <button data-a="t-seg" data-v="ex">Choisir</button></h2>`
+    + (pl.length ? `<div class="ex-row">${pl.map(exCard).join('')}</div>` : `<div class="group"><div class="empty">${sigKey() ? 'Dans « Exercices », touchez ☆ sur les vidéos que vous voulez travailler.' : 'Reliez vos signets Instagram pour choisir vos exercices.'}</div></div>`)
+    + `<h2 class="sec">Historique</h2><div class="group">${db.sessions.map(sessionRow2).join('') || '<div class="empty">Aucune séance enregistrée.</div>'}</div>`;
+}
+function exCard(b) {
+  const st = drillStats(b.id);
+  return `<button class="ex-card" data-a="ex-open" data-id="${esc(b.id)}"><div class="ex-im">${thumbTag(b)}<span class="ex-th">${esc(b.theme)}</span>${plan().includes(b.id) ? '<span class="ex-star">★</span>' : ''}</div>
+    <div class="ex-t">${esc((b.title || b.snippet || '@' + b.author).slice(0, 70))}</div><div class="ex-s">@${esc(b.author)}${st.n ? ` · fait ${st.n}×` : ''}</div></button>`;
+}
+function exercisesHTML() {
+  if (E.err) return `<div class="group mt"><div class="empty">Impossible d'ouvrir vos signets (${esc(E.err)}). Vérifiez votre lien personnel.<div class="btns"><button class="btn gray" data-a="sig-link">Recoller mon lien</button></div></div></div>`;
+  if (!E.golf) return '<div class="group mt"><div class="empty"><span class="spin"></span> Déchiffrement de vos signets…</div></div>';
+  const counts = {}; E.golf.forEach((b) => (counts[b.theme] = (counts[b.theme] || 0) + 1));
+  const q = norm(E.q.trim());
+  const list = E.golf.filter((b) => (E.theme === 'Tous' || (E.theme === '★' ? plan().includes(b.id) : b.theme === E.theme)) && (!q || norm(`${b.title} ${b.snippet} ${b.author}`).includes(q)));
+  setTimeout(() => loadThumbs(list.slice(0, 60)), 0);
+  return `<div class="search mt">${I.search}<input type="search" id="t-q" placeholder="Rechercher un exercice" value="${esc(E.q)}" autocomplete="off"></div>
+    <div class="chips mt">${[['Tous', E.golf.length], ['★', plan().length], ...THEMES.map(([k]) => [k, counts[k] || 0]).filter((x) => x[1])].map(([k, n]) => `<button data-a="t-theme" data-v="${esc(k)}" class="${E.theme === k ? 'on' : ''}">${k === '★' ? '★ À travailler' : esc(k)} <span class="muted">${n}</span></button>`).join('')}</div>
+    <div class="ex-grid">${list.slice(0, 120).map(exCard).join('') || '<div class="empty">Aucun exercice.</div>'}</div>
+    ${list.length > 120 ? `<p class="foot">${list.length - 120} autres : affinez avec la recherche.</p>` : ''}
+    <p class="foot">Vos ${E.golf.length} signets Instagram de la catégorie Golf, classés automatiquement par thème. <a href="signets/" style="color:var(--accent)">Tous mes signets</a></p>`;
+}
+function sessionRow2(s) {
+  const dr = (s.drills || []).map(sigById).filter(Boolean);
+  return `<div class="row" style="align-items:flex-start"><div class="ic" style="background:${SESSION_COLORS[s.type] || 'var(--accent)'}">${I.train}</div><div class="main"><div class="t">${esc(s.type)} · ${s.duration} min ${FEEL[s.feeling] || ''}</div><div class="s" style="white-space:normal">${fmtDay(s.date, { day: 'numeric', month: 'long' })}${s.notes ? ' — ' + esc(s.notes) : ''}</div>
+    ${dr.length ? `<div class="drills">${dr.map((b) => `<button class="drill" data-a="ex-open" data-id="${esc(b.id)}">${thumbTag(b)}</button>`).join('')}</div>` : (s.drills?.length ? `<div class="s">${s.drills.length} exercice(s)</div>` : '')}</div>
+    <button class="del" data-a="del-session" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`;
+}
+
+/* ================= Feuilles ================= */
+function sheetExercise(id) {
+  const b = sigById(id); if (!b) return;
+  const st = drillStats(id), inPlan = plan().includes(id);
+  openSheet(sheetHead(esc(b.theme)) + `<div class="ex-big">${thumbTag(b)}</div>
+    <div class="card pad mt"><div class="muted" style="font-size:14px">@${esc(b.author)}</div><div style="font-weight:600;margin-top:4px">${esc(b.title || b.snippet)}</div><div id="ex-cap" class="muted" style="font-size:14px;margin-top:8px;white-space:pre-line"></div>
+      <div class="muted" style="font-size:13px;margin-top:10px">${st.n ? `Travaillé ${st.n} fois · dernière fois le ${fmtDay(st.last, { day: 'numeric', month: 'long' })}` : 'Pas encore travaillé'}</div></div>
+    <div class="btns"><a class="btn insta" href="${esc(b.url)}" target="_blank" rel="noopener">${I.insta}Voir la vidéo sur Instagram</a>
+      <button class="btn ${inPlan ? 'gray' : 'gold'}" data-a="ex-plan" data-id="${esc(id)}">${inPlan ? '★ Retirer de « À travailler »' : '☆ Ajouter à « À travailler »'}</button>
+      <button class="btn tinted" data-a="ex-did" data-id="${esc(id)}">${I.plus}Je l'ai travaillé aujourd'hui</button></div>`);
+  loadThumbs([b]);
+  if (window.SG && b.caption === '' && b.cp == null) {} // légende courte déjà dans le titre
+}
+function sheetSession2(pre = []) {
+  const choices = [...new Set([...pre, ...plan(), ...(E.golf || []).slice(0, 12).map((b) => b.id)])].map(sigById).filter(Boolean);
+  openSheet(sheetHead('Nouvelle séance', 'data-a="session-save2">Ajouter', 'Annuler')
+    + `<div class="group plain"><div class="field col" style="padding-top:12px;padding-bottom:12px"><div class="seg" id="ss-type" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr)">${SESSION_TYPES.map((t, i) => `<button type="button" data-v="${t}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div></div></div>
+     <div class="group plain mt"><div class="field"><label>Date</label><input type="date" id="ss-date" value="${isoDay()}"></div>
+       <div class="field"><label>Durée</label><select id="ss-dur">${[15, 30, 45, 60, 90, 120, 180, 240].map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
+     ${choices.length ? `<div class="gh">Exercices travaillés</div><div class="ex-pick" id="ss-drills">${choices.map((b) => `<button type="button" class="pick ${pre.includes(b.id) ? 'on' : ''}" data-id="${esc(b.id)}">${thumbTag(b)}<span>${esc((b.title || b.snippet || b.theme).slice(0, 40))}</span></button>`).join('')}</div>` : ''}
+     <div class="gh">Ressenti</div><div class="group plain"><div class="days" id="ss-feel">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-v="${v}" class="${v === 3 ? 'on' : ''}" style="font-size:22px;width:52px;height:52px">${FEEL[v]}</button>`).join('')}</div></div>
+     <div class="group plain mt"><div class="field col"><textarea id="ss-notes" placeholder="Ce que j'ai travaillé, ce qui marche…"></textarea></div></div>`);
+  const single = (sel) => $$(sel + ' button').forEach((x) => (x.onclick = () => $$(sel + ' button').forEach((y) => y.classList.toggle('on', y === x))));
+  single('#ss-type'); single('#ss-feel');
+  $$('#ss-drills .pick').forEach((x) => (x.onclick = () => x.classList.toggle('on')));
+  loadThumbs(choices);
+}
+
+/* ================= Actions ================= */
+Object.assign(A, {
+  't-seg': (b) => { E.seg = b.dataset.v; go('train'); },
+  't-theme': (b) => { E.theme = b.dataset.v; render(); },
+  'ex-open': (b) => sheetExercise(b.dataset.id),
+  'ex-plan': (b) => { const id = b.dataset.id, p = plan(); const i = p.indexOf(id); if (i >= 0) p.splice(i, 1); else p.unshift(id); save(); closeSheet(); render(); toast(i >= 0 ? 'Retiré' : 'Ajouté à « À travailler »'); },
+  'ex-did': (b) => { closeSheet(); setTimeout(() => sheetSession2([b.dataset.id]), 60); },
+  'new-session': () => sheetSession2(),
+  'session-save2': () => {
+    db.sessions.unshift({ id: uid(), type: $('#ss-type button.on').dataset.v, date: $('#ss-date').value || isoDay(), duration: +$('#ss-dur').value,
+      feeling: +$('#ss-feel button.on').dataset.v, notes: $('#ss-notes').value.trim(), drills: $$('#ss-drills .pick.on').map((x) => x.dataset.id) });
+    db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); E.seg = 'journal'; go('train'); toast('Séance ajoutée');
+  },
+  'sig-link': () => sheetSigKey(true),
+});
+document.addEventListener('input', (e) => { if (e.target.id === 't-q') { E.q = e.target.value; const g = $('.ex-grid'); if (g) { const pos = e.target.selectionStart; render(); const i = $('#t-q'); i.focus(); i.setSelectionRange(pos, pos); } } });
