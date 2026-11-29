@@ -79,13 +79,14 @@ function onBeta(e) {
 }
 async function openVise(calib = null) {
   if (!(await askMotion())) return toast('Autorisez « Mouvement et orientation » pour viser');
-  M.frozen = null; M.betaBuf = []; M.calib = calib;
+  M.frozen = null; M.betaBuf = []; M.calib = calib; M.caps = []; M.hold = 0; M.still = 0;
   const o = $('#mesure'); o.classList.add('on');
   o.innerHTML = `<video id="m-video" playsinline muted autoplay></video>
     <div class="m-mast"><i class="pole"></i><i class="flag"></i><i class="base"></i><i class="ring"></i></div>
     <div class="m-read"><b id="m-d">—</b><span id="m-p"></span></div>
-    <div class="m-hint">${calib ? `Croix au pied d'un objet situé à exactement ${String(calib).replace('.', ',')} m, puis touchez l'écran` : 'Ligne jaune sur le mât, croix au pied du mât, puis touchez l\'écran'}</div>
-    <div class="m-level" id="m-level"><i></i></div><div class="m-stab" id="m-stab"></div><button class="vs-close" data-a="m-close">Fermer</button>`;
+    <div class="m-hint">${calib ? `Croix au pied d'un objet situé à exactement ${String(calib).replace('.', ',')} m, puis touchez l'écran` : 'Croix au pied du mât et ne bougez plus : la mesure s\'enregistre. Visez ensuite le drapeau suivant.'}</div>
+    <div class="m-level" id="m-level"><i></i></div><div class="m-stab" id="m-stab"></div>
+    <div class="m-caps" id="m-caps"></div><button class="vs-close" data-a="m-close">Fermer</button>`;
   try { M.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false }); $('#m-video').srcObject = M.stream; } catch { /* la visée marche aussi sans image */ }
   window.addEventListener('deviceorientation', onBeta, true);
   o.onclick = (e) => { if (!e.target.closest('button')) tapVise(); };
@@ -110,10 +111,21 @@ function loopVise() {
   const d = distOf(t), pr = precisionOf(t), sd = tiltSD();
   dEl.textContent = fmtM(d);
   const st = $('#m-stab'); if (st) { const k = Math.max(0, Math.min(1, 1 - (sd - 0.08) / 0.6)); st.style.setProperty('--k', k); st.classList.toggle('ok', sd < 0.15); }
-  if (M.frozen != null) { pEl.textContent = `± ${pr < 1 ? Math.round(pr * 100) + ' cm' : fmtM(pr)} · figé · touchez pour reprendre`; return; }
-  pEl.textContent = sd < 0.15 ? `± ${pr < 1 ? Math.round(pr * 100) + ' cm' : fmtM(pr)} · ne bougez plus…` : 'Stabilisez l\'iPhone';
-  // capture automatique : 1,2 s parfaitement immobile sur la cible
-  if (sd < 0.15) { M.still ||= performance.now(); if (performance.now() - M.still > 1200 && !M.calib) tapVise(); } else M.still = 0;
+  const now = performance.now(), held = M.caps[M.caps.length - 1];
+  if (held && now < M.hold) { dEl.textContent = fmtM(held.d); pEl.textContent = `✓ Drapeau ${M.caps.length} enregistré · visez le suivant`; return; }
+  pEl.textContent = sd < 0.15 ? `± ${pr < 1 ? Math.round(pr * 100) + ' cm' : fmtM(pr)} · ne bougez plus…` : 'Stabilisez l\'iPhone sur le pied du mât';
+  // capture automatique : 1,2 s immobile sur une cible qui n'a pas déjà été mesurée (écart d'angle > 0,5°)
+  const known = M.caps.some((c) => Math.abs(c.t - t) < 0.5);
+  if (sd < 0.15 && !known) { M.still ||= now; if (now - M.still > 1200) capture(t); } else if (sd >= 0.15) M.still = 0;
+}
+function capture(t) {
+  const d = distOf(t);
+  M.caps.push({ t, d }); M.hold = performance.now() + 1500; M.still = 0;
+  logMeasure(d, 'vise'); if (navigator.vibrate) navigator.vibrate(40);
+  const box = $('#m-caps'); if (!box) return;
+  box.innerHTML = M.caps.map((c, i) => `<span><i>${i + 1}</i>${fmtM(c.d)}</span>`).join('')
+    + (M.caps.length > 1 ? `<span class="gap">écart ${fmtM(Math.abs(M.caps[M.caps.length - 1].d - M.caps[M.caps.length - 2].d))}</span>` : '')
+    + '<button data-a="m-caps-clear">Effacer</button>';
 }
 function tapVise() {
   const t = tiltDeg(); if (t == null) return;
@@ -122,10 +134,8 @@ function tapVise() {
     const s = mset(); (s.cal ||= []).push({ d: M.calib, t: Math.round(t * 1000) / 1000, at: Date.now() }); fitCal(); save();
     toast(`Point ${s.cal.length} enregistré`); return closeVise();
   }
-  if (M.frozen != null) { M.frozen = null; M.still = 0; return; }
   if (t < 1 || t > 80) return;
-  M.frozen = t; M.still = 0; logMeasure(distOf(t), 'vise');
-  if (navigator.vibrate) navigator.vibrate(40);
+  capture(t); // toucher l'écran enregistre aussi le drapeau visé, même s'il est proche d'un autre
 }
 function closeVise() {
   cancelAnimationFrame(M.raf); window.removeEventListener('deviceorientation', onBeta, true);
@@ -234,6 +244,7 @@ Object.assign(A, {
   'm-mode': (b) => { M.mode = b.dataset.v; render(); },
   'm-vise': () => openVise(),
   'm-close': closeVise,
+  'm-caps-clear': () => { M.caps = []; M.hold = 0; const b = $('#m-caps'); if (b) b.innerHTML = ''; },
   'm-flag': () => { if (!M.marking) markFlag(); },
   'm-save': () => { if (!M.flag || !M.me) return toast('Il faut le drapeau et votre position'); logMeasure(dist(M.me, M.flag), 'gps'); render(); toast('Distance enregistrée'); },
   'm-del': (b) => { const s = mset(); s.log = s.log.filter((x) => String(x.t) !== b.dataset.t); save(); render(); },

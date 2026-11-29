@@ -44,9 +44,10 @@ const drillStats = (id) => { const ss = db.sessions.filter((s) => (s.drills || [
 
 /* ================= Écran Entraînement ================= */
 function vTrain() {
-  const seg = `<div class="seg" style="margin-bottom:6px">${[['journal', 'Journal'], ['ex', `Exercices${E.golf ? ' · ' + E.golf.length : ''}`]].map(([k, l]) => `<button data-a="t-seg" data-v="${k}" class="${E.seg === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" style="margin-bottom:6px">${[['journal', 'Journal'], ['prog', 'Programme'], ['ex', `Exercices${E.golf ? ' · ' + E.golf.length : ''}`]].map(([k, l]) => `<button data-a="t-seg" data-v="${k}" class="${E.seg === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (!sigKey() && E.seg === 'ex') return header('Entraînement') + seg + `<div class="card pad mt" style="text-align:center"><b>Vos exercices viennent de vos signets Instagram « Golf »</b><p class="muted" style="font-size:15px">Collez une fois votre lien personnel Signets pour les afficher ici.</p><div class="btns"><button class="btn" data-a="sig-link">Relier mes signets</button></div></div>`;
   if (E.seg === 'ex') { loadGolfSignets(); return header('Entraînement') + seg + exercisesHTML(); }
+  if (E.seg === 'prog') return header('Entraînement') + seg + programmeHTML();
   const month = isoDay().slice(0, 7), ms = db.sessions.filter((s) => s.date.startsWith(month));
   const pl = plan().map(sigById).filter(Boolean);
   if (sigKey()) loadGolfSignets();
@@ -81,6 +82,24 @@ function sessionRow2(s) {
   return `<div class="row" style="align-items:flex-start"><div class="ic" style="background:${SESSION_COLORS[s.type] || 'var(--accent)'}">${I.train}</div><div class="main"><div class="t">${esc(s.type)} · ${s.duration} min ${FEEL[s.feeling] || ''}</div><div class="s" style="white-space:normal">${fmtDay(s.date, { day: 'numeric', month: 'long' })}${s.notes ? ' — ' + esc(s.notes) : ''}</div>
     ${dr.length ? `<div class="drills">${dr.map((b) => `<button class="drill" data-a="ex-open" data-id="${esc(b.id)}">${thumbTag(b)}</button>`).join('')}</div>` : (s.drills?.length ? `<div class="s">${s.drills.length} exercice(s)</div>` : '')}</div>
     <button class="del" data-a="del-session" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`;
+}
+
+/* ================= Programme (analyse du swing + vidéos + signets) ================= */
+const progDone = (id) => Object.values(db.progLog || {}).filter((l) => l.includes(id)).length;
+function programmeHTML() {
+  if (typeof PROGRAMME === 'undefined') return '';
+  const today = (db.progLog ||= {})[isoDay()] || [];
+  const tag = (v) => (/^Validé|^Bien/.test(v) ? ['ok', '✓'] : /^À vérifier|^C'est le test/.test(v) ? ['check', '?'] : ['work', '!']);
+  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Chaque vidéo s'ouvre dans YouTube ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
+    + PROGRAMME.map((p, i) => { const [cls, ic] = tag(p.vu), done = today.includes(p.id), n = progDone(p.id);
+      return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div></div>
+        <div class="prog-vu ${cls}"><b>${ic}</b>${esc(p.vu)}</div>
+        <ol class="prog-steps">${p.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+        <div class="prog-vids">${p.videos.map(([t, u, l]) => `<a class="yt" href="${esc(u)}" target="_blank" rel="noopener"><span class="yt-ic">▶</span><span class="yt-t">${esc(t)}</span><span class="yt-l">${l}</span></a>`).join('')}</div>
+        <div class="prog-sig">${p.signets.map((q) => `<button data-a="prog-sig" data-q="${esc(q)}">${I.search}${esc(q)}</button>`).join('')}</div>
+        <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
+          <button class="btn small ${done ? 'gray' : ''}" data-a="prog-done" data-id="${p.id}">${done ? '✓ Fait aujourd\'hui' : 'Je l\'ai fait'}${n ? ` · ${n}×` : ''}</button></div></div>`; }).join('')
+    + `<div class="btns"><a class="btn gray" href="programme.pdf" target="_blank" rel="noopener">⤓ Le programme en PDF</a></div>`;
 }
 
 /* ================= Feuilles ================= */
@@ -125,5 +144,7 @@ Object.assign(A, {
     db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); E.seg = 'journal'; go('train'); toast('Séance ajoutée');
   },
   'sig-link': () => sheetSigKey(true),
+  'prog-sig': (b) => { E.seg = 'ex'; E.q = b.dataset.q; E.theme = 'Tous'; if (!sigKey()) return sheetSigKey(true); go('train'); },
+  'prog-done': (b) => { const l = ((db.progLog ||= {})[isoDay()] ||= []), k = l.indexOf(b.dataset.id); if (k >= 0) l.splice(k, 1); else l.push(b.dataset.id); save(); render(); },
 });
 document.addEventListener('input', (e) => { if (e.target.id === 't-q') { E.q = e.target.value; const g = $('.ex-grid'); if (g) { const pos = e.target.selectionStart; render(); const i = $('#t-q'); i.focus(); i.setSelectionRange(pos, pos); } } });
