@@ -3,33 +3,54 @@
 'use strict';
 
 const HARADA_DEFAULT = () => ({
-  goal: 'Baisser mon index de 5 points', deadline: `${new Date().getFullYear() + 1}-09-30`,
-  why: 'Prendre plus de plaisir sur le parcours, jouer à armes égales avec mes partenaires et être fier de ma progression.',
+  v: 3,
+  goal: 'Index 10 le 23 août 2027', deadline: '2027-08-23',
+  why: 'Retrouver mon vrai niveau : j\'ai déjà été à 12. Rendre ma première carte de 18 trous depuis 25 ans, puis passer sous 10.',
   pillars: [
-    ['Putting', ['5 min de putting à la maison, 5 jours sur 7', 'Drill des 3 tees : 1, 2 et 3 m', 'Dosage : 10 balles à 10 m dans un cercle de 1 m (distance prise avec la Visée)', '20 putts de 1 m d\'affilée', 'Même routine avant chaque putt', 'Lire la pente : regarder du bas du green', 'Maximum un 3-putts par partie', 'Noter mes putts à chaque trou dans la carte de score']],
-    ['Petit jeu', ['La moitié de ma séance de la semaine au petit jeu', 'Chip roulé au fer 8 : 10 balles près du trou', 'Approches : faire rouler 10 balles jusqu\'au trou', 'Up & down : 1 fois sur 3', 'Bunker : sortir 8 balles sur 10', 'Toujours choisir le coup le plus simple', 'Jeu des 9 trous de petit jeu chaque mois', 'Avant chaque approche : la distance au drapeau avec Mesure']],
-    ['Swing', ['Grip, posture, alignement à chaque séance', 'Filmer mon swing en ralenti 240 i/s une fois par mois', 'Un seul point technique à la fois', 'Tempo régulier : 3 temps montée, 1 temps descente', 'Fers : prendre la balle puis le gazon', 'Driver : le fairway avant la distance', '10 min d\'échauffement avant de jouer', 'Un cours avec un pro tous les deux mois']],
-    ['Stratégie', ['Viser le centre des greens', 'Jouer à mon index : le bogey est un bon score', 'Après un mauvais coup, ressortir en sécurité', 'Préparer ma partie à Montgriffon sur le plan GPS', 'Viser avec le point de visée du plan GPS, jamais au hasard', 'Pas de coup héroïque sous les arbres', 'Repérer l\'eau et les bunkers sur le plan avant chaque départ', 'Après la partie : noter les 3 coups qui ont coûté cher']],
-    ['Mental', ['Routine identique avant chaque coup', 'Respirer profondément après un mauvais coup', 'La règle des 10 pas : ensuite, j\'oublie le coup', 'Un coup à la fois, pas de calcul de score', 'Visualiser la trajectoire avant de jouer', 'Rester positif avec moi-même', 'Noter 3 bons coups après chaque partie', 'Accepter qu\'il y aura des mauvais coups']],
-    ['Physique', ['10 min de mobilité, 3 fois par semaine', 'Gainage 3 fois par semaine', 'Marcher le parcours plutôt que la voiturette', 'Étirements après chaque partie', 'Bien dormir la veille de jouer', 'Boire tous les 3 trous', 'Renforcer les fessiers et le dos', 'Échauffement dynamique avant le 1er départ']],
-    ['Compétition', ['Une carte qui compte pour l\'index chaque mois', 'Les compétitions de mon club', 'Jouer avec des partenaires meilleurs que moi', 'Jeux sous pression à l\'entraînement', 'Bilan de mes statistiques chaque mois', 'Un objectif chaque trimestre', 'Bien connaître les règles', 'Fêter chaque baisse d\'index']],
-    ['Attitude', ['Choisir le dimanche mes vidéos « À travailler » de la semaine', 'Noter chaque séance dans le journal, avec les vidéos travaillées', 'Nettoyer et ranger mon matériel', 'Relever mes pitchs et replacer mes divots', 'Être à l\'heure au départ', 'Encourager mes partenaires', 'Remercier le personnel du club', 'Relire mon objectif chaque matin']],
+    ['Contact', ['Décembre : centrage et contact, couvre-club au fer 9 et au fer 7', 'Janvier : frappe de balle, la ligne devant la balle', 'Chaque Séance 1 : 10 min pieds joints au wedge', 'Montrer mon swing pieds joints à mon pro (6 décembre)', 'Un seul thème technique par séance', '10 min pour retrouver ma meilleure sensation', 'Filmer mon swing en ralenti 240 i/s chaque mois', '10 min de notes à la fin de chaque séance']],
+    ['Petit jeu', ['Une Séance 2 (putting et chips, 1 h) par semaine', 'Test : 10 putts à 1 m d\'affilée', 'Test : 10 chips vers une serviette à 10 m', 'Février : wedges et putts longs', 'Putts longs : la distance prise avec la Visée', 'Chip roulé : la balle roule jusqu\'au trou', 'Bunker : sortir 8 balles sur 10 (mai)', 'Up & down : 1 fois sur 3']],
+    ['Driver', ['Mars : le driver à 80 %, jamais plus', 'Le fairway avant la distance', 'Tempo régulier : 3 temps montée, 1 temps descente', 'Mai : les fers longs', 'Juin : la vitesse, une fois la frappe acquise', 'Même routine avant chaque départ', 'Mises en jeu sur le parcours imaginé du practice', '10 min d\'échauffement avant de jouer']],
+    ['Parcours', ['Avril : jouer le parcours', '20 min de parcours imaginé à chaque Séance 1', 'Les 9 trous de Mont Griffon La Forêt', 'Les 18 trous des Lacs, départs jaunes', 'Préparer chaque partie sur le plan GPS', 'Viser le centre des greens', 'Le bogey est un bon score : jouer à mon niveau', 'Après un mauvais coup : ressortir en sécurité']],
+    ['Index', ['Licence et certificat médical à jour', 'Déclarer ma partie dans Kady avant le trou 1', 'Un marqueur licencié à chaque carte', 'Rendre ma première carte : l\'index peut chuter dès la 1re', 'Les 9 trous comptent aussi pour l\'index', 'Sous 11,5 : seules les compétitions comptent', 'Compétitions sur mes week-ends libres, d\'avril à août', 'Août : affûtage avant le 23']],
+    ['Mental', ['Juillet : jouer sous pression', 'Jeux sous pression à l\'entraînement', 'Routine identique avant chaque coup', 'Respirer profondément après un mauvais coup', 'La règle des 10 pas : ensuite j\'oublie le coup', 'Un coup à la fois, pas de calcul de score', 'Noter 3 bons coups après chaque partie', 'Relire mon objectif avant de jouer']],
+    ['Physique', ['MaxiCross de Bouffémont le 31 janvier', 'Reprendre la course à pied régulièrement', '10 min de mobilité, 3 fois par semaine', 'Gainage 3 fois par semaine', 'Marcher le parcours', 'Étirements après chaque partie', 'Bien dormir la veille de jouer', 'Boire tous les 3 trous']],
+    ['Organisation', ['Caler mes séances sur ma rotation de travail', 'Lundis libres : Séance 1 au practice', 'Week-ends libres : parcours ou compétition', 'Choisir le dimanche mes vidéos « À travailler »', 'Noter chaque séance dans le journal, avec les vidéos', 'Faire le test du mois et le noter', 'Préparer mes questions pour chaque cours', 'Fêter chaque baisse d\'index']],
   ].map(([name, actions]) => ({ name, actions: actions.map((t) => ({ t, done: false })) })),
   routines: ['Relire mon objectif et mon pourquoi', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Regarder une vidéo de mes exercices « À travailler »', 'Écrire 2 lignes dans mon journal'],
-  v: 2,
   days: {}, // 'AAAA-MM-JJ' : { r: [index des routines faites], note: '' }
 });
 const HARADA_FIX = [["Dosage : 10 balles à 10 m dans un cercle de 1 m", "Dosage : 10 balles à 10 m dans un cercle de 1 m (distance prise avec la Visée)"], ["Noter mes putts à chaque trou", "Noter mes putts à chaque trou dans la carte de score"], ["La moitié de chaque séance au petit jeu", "La moitié de ma séance de la semaine au petit jeu"], ["Connaître mes distances de pitch : 30, 40, 50 m", "Approches : faire rouler 10 balles jusqu'au trou"], ["Calibrer mes approches avec Mesure", "Avant chaque approche : la distance au drapeau avec Mesure"], ["Filmer mon swing au ralenti une fois par mois", "Filmer mon swing en ralenti 240 i/s une fois par mois"], ["Un cours avec un pro chaque mois", "Un cours avec un pro tous les deux mois"], ["Préparer mon plan de jeu sur le plan GPS", "Préparer ma partie à Montgriffon sur le plan GPS"], ["Choisir le club selon la vraie distance", "Viser avec le point de visée du plan GPS, jamais au hasard"], ["Connaître mes distances réelles", "Repérer l'eau et les bunkers sur le plan avant chaque départ"], ["Remplir mon journal après chaque séance", "Noter chaque séance dans le journal, avec les vidéos travaillées"], ["Planifier ma semaine de golf le dimanche", "Choisir le dimanche mes vidéos « À travailler » de la semaine"]];
 function migrateHarada(h) {
+  if ((h.v || 1) < 3) {
+    const nu = HARADA_DEFAULT(), done = new Set(h.pillars.flatMap((p) => p.actions.filter((a) => a.done).map((a) => a.t)));
+    nu.pillars.forEach((p) => p.actions.forEach((a) => { if (done.has(a.t)) a.done = true; }));
+    if (/^Baisser mon index/.test(h.goal)) { h.goal = nu.goal; h.deadline = nu.deadline; h.why = nu.why; }
+    h.pillars = nu.pillars; h.routines = h.routines?.length ? h.routines : nu.routines; h.v = 3;
+    const z = (db.season ||= { tiles: ['index', 'goal', 'best'] });
+    if (z.index == null || z.index === '') z.index = 33;
+    if (z.goal == null || z.goal === '') z.goal = 10;
+    if (!z.club) z.club = 'Mont Griffon';
+    if (!(z.tiles || []).includes('goal')) z.tiles = [...(z.tiles || []).slice(0, 2), 'goal'].filter((k, i, a) => a.indexOf(k) === i);
+    save(); return h;
+  }
   if ((h.v || 1) >= 2) return h;
   const m = new Map(HARADA_FIX);
   h.pillars.forEach((p) => p.actions.forEach((a) => { if (m.has(a.t)) a.t = m.get(a.t); }));
   if (JSON.stringify(h.routines) === JSON.stringify(['Relire mon objectif', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Visualiser un trou de mon parcours', 'Écrire 2 lignes dans mon journal'])) h.routines = ['Relire mon objectif et mon pourquoi', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Regarder une vidéo de mes exercices « À travailler »', 'Écrire 2 lignes dans mon journal'];
   h.v = 2; save(); return h;
 }
+const MONTH_THEME = { 8: 'Le plan démarre en décembre', 9: 'Le plan démarre en décembre', 10: 'Le plan démarre en décembre : cours le 6', 11: 'Centrage et contact', 0: 'Frappe de balle', 1: 'Wedges et putts longs', 2: 'Driver à 80 % et premières cartes', 3: 'Jouer le parcours', 4: 'Fers longs et bunker', 5: 'Vitesse', 6: 'Sous pression', 7: 'Affûtage' };
+function cycleWeek(d = new Date()) { // rotation de travail sur 8 semaines, à partir du lundi 16 novembre 2026
+  const w = Math.floor((d - new Date('2026-11-16T00:00:00')) / (7 * 864e5));
+  return ((w % 8) + 8) % 8;
+}
+function weekPlan(d = new Date()) {
+  const w = cycleWeek(d), mon = w <= 3, we = w >= 3 && w <= 6;
+  return { w, mon, we, text: mon && we ? 'Lundi et week-end libres' : mon ? 'Lundi libre' : we ? 'Week-end libre' : 'Semaine de travail' };
+}
 const H = () => migrateHarada(db.harada ||= HARADA_DEFAULT());
 const HS = { open: null };
-const PILLAR_THEMES = { Putting: ['Putting'], 'Petit jeu': ['Chipping', 'Bunker'], Swing: ['Swing', 'Fers', 'Drive'], Mental: ['Mental'], Physique: ['Physique'] };
+const PILLAR_THEMES = { Contact: ['Fers', 'Swing'], 'Petit jeu': ['Putting', 'Chipping', 'Bunker'], Driver: ['Drive'], Mental: ['Mental'], Physique: ['Physique'] };
 const pillarPct = (p) => Math.round((p.actions.filter((a) => a.done).length / 8) * 100);
 const dayRec = (d = isoDay()) => (H().days[d] ||= { r: [], note: '' });
 function streak() {
@@ -45,7 +66,7 @@ function haradaCard() {
   const h = H(), today = dayRec(), done = today.r.length, n = h.routines.length;
   const days = Math.ceil((new Date(h.deadline) - new Date()) / 864e5);
   return `<button class="harada-card" data-a="harada"><div class="hc-top"><span class="hc-k">Mon objectif · méthode Harada</span>${ring(n ? (done / n) * 100 : 0, 40, 4)}</div>
-    <div class="hc-goal">${esc(h.goal)}</div><div class="hc-s">${days > 0 ? `J-${days}` : 'Échéance atteinte'} · ${done}/${n} routines aujourd'hui${streak() ? ` · 🔥 ${streak()} jour${streak() > 1 ? 's' : ''}` : ''}</div></button>`;
+    <div class="hc-goal">${esc(h.goal)}</div><div class="hc-s">${MONTH_THEME[new Date().getMonth()] ? `Ce mois : ${MONTH_THEME[new Date().getMonth()]} · ` : ''}${days > 0 ? `J-${days}` : 'Échéance atteinte'} · ${done}/${n} routines aujourd'hui${streak() ? ` · 🔥 ${streak()} jour${streak() > 1 ? 's' : ''}` : ''}</div></button>`;
 }
 
 /* Écran principal */
@@ -60,7 +81,11 @@ function vHarada() {
   return `<header class="lt"><div><button class="back-link" data-a="tab" data-t="train">‹ Entraînement</button><div class="eyebrow">Méthode Harada</div><h1>Mon objectif</h1></div><button class="icon-btn" data-a="h-edit" aria-label="Modifier">${I.gear}</button></header>
     <div class="hx-goal"><div class="hx-g">${esc(h.goal)}</div><div class="hx-d">${days > 0 ? `Encore <b>${days}</b> jours · ${fmtDay(h.deadline, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Échéance atteinte : fixez le prochain objectif'}</div>${idx}
       <div class="hx-why"><small>Pourquoi</small>${esc(h.why)}</div></div>
-    <div class="card pad mt week"><b>Ma semaine type · environ 3 h 30</b><ul><li><b>15 min par jour</b> à la maison : les routines ci-dessous</li><li><b>1 séance de 45 à 60 min</b> au practice, moitié petit jeu</li><li><b>9 ou 18 trous à ${esc(db.season?.club || 'Montgriffon')}</b> avec le plan GPS</li></ul></div>
+    <div class="card pad mt week"><div class="wk-top"><b>Cette semaine</b><span class="pill acc">${weekPlan().text}</span></div>
+      ${MONTH_THEME[new Date().getMonth()] ? `<div class="wk-theme">Thème du mois : <b>${MONTH_THEME[new Date().getMonth()]}</b></div>` : ''}
+      <ul><li><b>Séance 1 · 1 h 30</b> au practice${weekPlan().mon ? ' (lundi)' : ''} : 10 min pieds joints au wedge, 40 min sur le thème du mois, 20 min de parcours imaginé, 10 min de meilleure sensation, 10 min de notes</li>
+      <li><b>Séance 2 · 1 h</b> : putting et chips</li>
+      <li>${weekPlan().we ? '<b>Week-end libre</b> : 9 trous à Mont Griffon La Forêt, ou 18 trous aux Lacs' : '<b>15 min par jour</b> à la maison : les routines ci-dessous'}</li></ul></div>
     <h2 class="sec">Aujourd'hui <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${streak() ? `🔥 ${streak()} jour${streak() > 1 ? 's' : ''} de suite` : ''}</span></h2>
     <div class="group plain">${h.routines.map((r, i) => `<button class="row h-check ${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
     <div class="h14">${last14}</div>
