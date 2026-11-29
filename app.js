@@ -108,7 +108,22 @@ const sheetHead = (title, right = '', left = 'Fermer') =>
 async function loadIndex() {
   try { const r = await fetch('courses/index.json', { cache: 'no-cache' }); if (!r.ok) throw 0; S.index = (await r.json()).courses; }
   catch { S.index = []; }
-  detectHere(); if (!S.play) render();
+  if (!openFromLink()) detectHere();
+  if (!S.play) render();
+}
+function openFromLink() {
+  const id = new URLSearchParams(location.search).get('golf');
+  if (!id || !S.index) return false;
+  history.replaceState(null, '', location.pathname);
+  const e = S.index.find((c) => c.id === id); if (!e) return false;
+  arrivedOnce = true;
+  if (db.activeRound) { go('round'); if (db.activeRound.mapped) openPlay(); return true; }
+  loadCourse(e).then((course) => {
+    const g = holeGroups(course);
+    if (g.length === 1) { startRound(e, course, g[0]); go('round'); openPlay(); toast(`Bienvenue à ${e.name} ⛳`); }
+    else { go('round'); sheetCourse(e); }
+  }).catch(() => { go('round'); sheetCourse(e); });
+  return true;
 }
 const courseCache = {};
 async function loadCourse(entry) {
@@ -164,7 +179,7 @@ function startGPS() {
     if (S.play) updatePlay();
   }, (e) => { S.posErr = e; }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
-let arrivedOnce = false;
+var arrivedOnce = false;
 async function onArrive(c) {
   if (arrivedOnce) return; arrivedOnce = true;
   if (db.activeRound) { go('round'); if (db.activeRound.mapped) openPlay(); return; }
@@ -733,6 +748,8 @@ function sheetSettings() {
       <div class="gh">Mes données</div><div class="group plain">
         <button class="row" data-a="export"><div class="main"><div class="t" style="color:var(--accent)">Exporter une sauvegarde</div></div></button>
         <label class="row"><div class="main"><div class="t" style="color:var(--accent)">Restaurer une sauvegarde</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="gh">Ouverture automatique au golf</div><div class="group plain">
+        <button class="row" data-a="auto-help"><div class="main"><div class="t">Mon Golf s'ouvre tout seul à Mont Griffon</div><div class="s">Réglage de l'iPhone, une seule fois</div></div>${I.chev}</button></div>
       <div class="gh">Effacer mes historiques</div><div class="group plain">
         ${[['mesures', 'Mes mesures'], ['rounds', 'Mes parties'], ['sessions', 'Mes séances'], ['swings', 'Mes vidéos de swing']].map(([k, l]) => `<button class="row" data-a="clear-hist" data-k="${k}"><div class="main"><div class="t" style="color:var(--red)">${l}</div></div></button>`).join('')}</div>
       <p class="foot">Un élément à la fois : touchez la corbeille à côté de la mesure, de la séance ou de la vidéo, ou ouvrez une partie puis « Supprimer la partie ».</p>
@@ -821,6 +838,21 @@ function sheetRoundMenu() {
 }
 
 const APP_VERSION = '1.0';
+const MG_LINK = 'https://gregguuus.github.io/Golf/?golf=r7743283';
+function sheetAutoHelp() {
+  openSheet(sheetHead('Ouverture automatique') + `<div class="card pad legal">
+    <p><b>Ce que ça fait :</b> dès que vous arrivez au golf de Mont Griffon, l'iPhone ouvre Mon Golf directement sur le plan GPS du trou 1, sans rien toucher.</p>
+    <p><b>Pourquoi un réglage :</b> une application web ne peut pas surveiller votre position quand elle est fermée. Seule l'app Raccourcis de l'iPhone le peut, et Apple impose de créer l'automatisation soi-même, une seule fois. Depuis iOS 17, elle s'exécute ensuite sans confirmation.</p></div>
+    <div class="gh">Une seule fois, environ 1 minute</div><div class="card pad legal"><ol style="margin:0;padding-left:20px;line-height:1.6">
+      <li>Ouvrez l'app <b>Raccourcis</b> → onglet <b>Automatisation</b> → <b>+</b>.</li>
+      <li>Choisissez <b>Arrivée</b>, puis <b>Lieu</b> : tapez « Golf de Montgriffon, Luzarches ».</li>
+      <li>Cochez <b>Exécuter immédiatement</b> (« Demander avant d'exécuter » désactivé), puis <b>Suivant</b>.</li>
+      <li>Ajoutez l'action <b>Ouvrir les URL</b> et collez le lien ci-dessous.</li>
+      <li>Touchez <b>OK</b>. C'est fini.</li></ol></div>
+    <div class="btns"><button class="btn" data-a="copy-mg">Copier le lien Mont Griffon</button></div>
+    <p class="foot">Le lien s'ouvre dans Safari. Pour retrouver vos parties au même endroit, utilisez Mon Golf dans Safari ce jour-là, ou terminez la partie dans l'app ouverte par l'automatisation.</p>`);
+}
+
 const LEGAL = {
   privacy: ['Confidentialité', `<p><b>Vos données restent sur votre iPhone.</b> Parties, séances, coups et vidéos sont enregistrés uniquement dans le stockage de l'application sur votre appareil. Aucun compte, aucun serveur Mon Golf.</p>
     <p><b>Localisation.</b> Votre position sert à calculer les distances et à reconnaître le golf. Elle est envoyée arrondie (environ 100 m) au service météo Open-Meteo, et à Photon (OpenStreetMap) uniquement quand vous cherchez un golf.</p>
@@ -938,6 +970,8 @@ const A = {
   shot: () => addShot(false),
   motion: toggleMotion,
   recenter: () => showHole(true),
+  'auto-help': () => { closeSheet(); setTimeout(sheetAutoHelp, 60); },
+  'copy-mg': async () => { try { await navigator.clipboard.writeText(MG_LINK); toast('Lien copié : collez-le dans Raccourcis'); } catch { prompt('Copiez ce lien :', MG_LINK); } },
   season: sheetSeason,
   'season-save': () => {
     const z = season(), v = (id) => { const x = $(id).value.trim().replace(',', '.'); return x === '' ? null : +x; };
