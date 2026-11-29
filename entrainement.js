@@ -51,6 +51,7 @@ function vTrain() {
   const pl = plan().map(sigById).filter(Boolean);
   if (sigKey()) loadGolfSignets();
   return header('Entraînement', '', `<button class="icon-btn" data-a="new-session" aria-label="Nouvelle séance">${I.plus}</button>`) + seg
+    + (typeof haradaCard === 'function' ? `<div class="mt">${haradaCard()}</div>` : '')
     + `<h2 class="sec" style="margin-top:14px">Ce mois-ci</h2>` + tiles([[ms.length, 'Séances'], [(sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h', 'Temps total'], [sum(ms, (s) => (s.drills || []).length), 'Exercices faits']])
     + `<div class="btns"><button class="btn" data-a="new-session">${I.plus}Nouvelle séance</button></div>`
     + `<h2 class="sec">À travailler <button data-a="t-seg" data-v="ex">Choisir</button></h2>`
