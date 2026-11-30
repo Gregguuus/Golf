@@ -74,7 +74,7 @@ function vHarada() {
   const h = H(), today = dayRec(), z = db.season || {};
   const days = Math.ceil((new Date(h.deadline) - new Date()) / 864e5), total = h.pillars.reduce((a, p) => a + p.actions.filter((x) => x.done).length, 0);
   const idx = z.index != null && z.goal != null ? `<div class="hx-idx"><div><small>Index actuel</small><b>${String(z.index).replace('.', ',')}</b></div><div class="arrow-r">→</div><div><small>Objectif</small><b>${String(z.goal).replace('.', ',')}</b></div></div>` : `<button class="btn small gray" data-a="season" style="margin-top:10px">Indiquer mon index et mon objectif</button>`;
-  const last14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); const r = h.days[isoDay(d)]?.r.length || 0; return `<i class="${r >= h.routines.length && r ? 'full' : r ? 'part' : ''}" title="${isoDay(d)}"></i>`; }).join('');
+  const last14 = [...Array(14)].map((_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); const r = h.days[isoDay(d)]?.r.length || 0; return `<button class="${r >= h.routines.length && r ? 'full' : r ? 'part' : ''}" data-a="h-day" data-d="${isoDay(d)}" aria-label="${isoDay(d)}"></button>`; }).join('');
   const blocks = [0, 1, 2, 3, 'c', 4, 5, 6, 7].map((k) => k === 'c'
     ? `<div class="hb center"><b>${esc(h.goal)}</b><span>${fmtDay(h.deadline, { month: 'short', year: 'numeric' })}</span></div>`
     : `<button class="hb" data-a="h-pillar" data-i="${k}">${ring(pillarPct(h.pillars[k]), 46, 4)}<b>${esc(h.pillars[k].name)}</b><span>${h.pillars[k].actions.filter((a) => a.done).length}/8</span></button>`).join('');
@@ -88,7 +88,7 @@ function vHarada() {
       <li>${weekPlan().we ? '<b>Week-end libre</b> : 9 trous à Mont Griffon La Forêt, ou 18 trous aux Lacs' : '<b>15 min par jour</b> à la maison : les routines ci-dessous'}</li></ul></div>
     <h2 class="sec">Aujourd'hui <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${streak() ? `🔥 ${streak()} jour${streak() > 1 ? 's' : ''} de suite` : ''}</span></h2>
     <div class="group plain">${h.routines.map((r, i) => `<button class="row h-check ${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
-    <div class="h14">${last14}</div>
+    <div class="h14">${last14}</div><p class="foot" style="text-align:center;margin-top:6px">Touchez un jour pour modifier ses routines et son journal.</p>
     <div class="group plain mt"><div class="field col"><textarea id="h-note" placeholder="Mon journal du jour : ce que j'ai fait, ce que j'ai appris, ce que je ferai demain…">${esc(today.note)}</textarea></div></div>
     <h2 class="sec">Mon tableau · 64 actions <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${total}/64</span></h2>
     <div class="hgrid">${blocks}</div>
@@ -116,9 +116,19 @@ function sheetHaradaEdit() {
     <div class="btns"><button class="btn danger" data-a="h-reset">Repartir du modèle de départ</button></div>`);
 }
 
+function sheetDay(d) {
+  const h = H(), rec = dayRec(d);
+  openSheet(sheetHead(fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' }), `data-a="h-day-save" data-d="${d}">Enregistrer`, 'Annuler')
+    + `<div class="group plain" id="hd-r">${h.routines.map((r, i) => `<button class="row h-check ${rec.r.includes(i) ? 'on' : ''}" data-i="${i}" type="button"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
+     <div class="gh">Mon journal</div><div class="group plain"><div class="field col"><textarea id="hd-note">${esc(rec.note)}</textarea></div></div>`);
+  $$('#hd-r .h-check').forEach((x) => (x.onclick = () => x.classList.toggle('on')));
+}
+
 /* Actions */
 Object.assign(A, {
   harada: () => go('harada'),
+  'h-day': (b) => sheetDay(b.dataset.d),
+  'h-day-save': (b) => { const rec = dayRec(b.dataset.d); rec.r = $$('#hd-r .h-check.on').map((x) => +x.dataset.i); rec.note = $('#hd-note').value.trim(); save(); closeSheet(); render(); toast('Journée modifiée'); },
   'h-videos': (b) => { closeSheet(); E.seg = 'ex'; E.theme = b.dataset.th; go('train'); },
   'h-pillar': (b) => sheetPillar(+b.dataset.i),
   'h-action': (b) => { const a = H().pillars[+b.dataset.i].actions[+b.dataset.j]; a.done = !a.done; save(); sheetPillar(+b.dataset.i); render(); },
