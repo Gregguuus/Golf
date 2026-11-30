@@ -12,7 +12,7 @@ const PROGRAMME = [
   { id: 'horloge', titre: 'Le petit swing « horloge »', but: 'Armer les poignets et relâcher sans forcer',
     faire: ['Reculez le club jusqu\'à ce qu\'il soit parallèle au sol : mains à hauteur de ceinture (« 9 h »).', 'Frappez, et arrêtez le club parallèle au sol de l\'autre côté (« 3 h »).', 'Votre ventre regarde la cible à la fin. 20 balles.'],
     vu: 'Bien : à hauteur de ceinture, votre club est presque parallèle au sol.',
-    videos: [['Comment relâcher le club de la bonne façon au golf', 'https://www.youtube.com/watch?v=XVNaq57E2Ok', 'FR'], ['Andrew Rice, 9 to 3 drill (GolfPass)', 'https://www.golfpass.com/watch/golf-features/andrew-rice-9-to-3-drill', 'EN']],
+    videos: [['Comment relâcher le club de la bonne façon au golf', 'https://www.youtube.com/watch?v=XVNaq57E2Ok', 'FR'], ['Sean Foley, le swing 9 h – 3 h (GolfPass)', 'https://www.youtube.com/watch?v=27HWglP_x2o', 'EN']],
     sources: [['HackMotion', 'https://hackmotion.com/9-to-3-golf-drill/'], ['Golf.com', 'https://golf.com/instruction/approach-shots/9-to-3-drill-casting-issues-trillium-rose/']],
     signets: ['9 to 3', 'relâch'] },
   { id: 'whoosh', titre: 'Le fouet après la balle', but: 'Vérifier que les poignets « fouettent » au bon moment',

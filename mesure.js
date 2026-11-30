@@ -65,7 +65,7 @@ function vMesure() {
   }
   const log = s.log.slice(0, 12);
   return header('Mesure', 'Putting · chipping') + seg + body
-    + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main"><div class="t">${fmtM(x.d)}</div><div class="s">${x.m === 'gps' ? 'GPS' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
+    + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main" data-a="m-edit" data-t="${x.t}" style="cursor:pointer"><div class="t">${fmtM(x.d)}${x.note ? ` <span class="muted" style="font-weight:400">· ${esc(x.note)}</span>` : ''}</div><div class="s">${x.m === 'gps' ? 'GPS' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
     + `<button class="pro-banner" data-a="tab" data-t="train" style="margin-top:20px"><div class="ic" style="background:#0d6b45;color:#fff;width:40px;height:40px;border-radius:10px;display:grid;place-items:center">${I.train}</div><div class="main"><div class="t">Journal d'entraînement</div><div class="s">Vos séances de practice et de putting</div></div>${I.chev}</button>`;
 }
 
@@ -247,7 +247,19 @@ Object.assign(A, {
   'm-caps-clear': () => { M.caps = []; M.hold = 0; const b = $('#m-caps'); if (b) b.innerHTML = ''; },
   'm-flag': () => { if (!M.marking) markFlag(); },
   'm-save': () => { if (!M.flag || !M.me) return toast('Il faut le drapeau et votre position'); logMeasure(dist(M.me, M.flag), 'gps'); render(); toast('Distance enregistrée'); },
-  'm-del': (b) => { const s = mset(); s.log = s.log.filter((x) => String(x.t) !== b.dataset.t); save(); render(); },
+  'm-edit': (b) => {
+    const x = mset().log.find((y) => String(y.t) === b.dataset.t); if (!x) return;
+    openSheet(sheetHead('Modifier la mesure', `data-a="m-edit-save" data-t="${x.t}">Enregistrer`, 'Annuler')
+      + `<div class="group plain"><div class="field"><label>Distance (m)</label><input id="me-d" type="text" inputmode="decimal" value="${String(x.d).replace('.', ',')}"></div>
+         <div class="field"><label>Note</label><input id="me-n" value="${esc(x.note || '')}" placeholder="Ex. : green du 3, en montée"></div></div>
+       <div class="btns"><button class="btn danger" data-a="m-del" data-t="${x.t}">Supprimer la mesure</button></div>`);
+  },
+  'm-edit-save': (b) => {
+    const x = mset().log.find((y) => String(y.t) === b.dataset.t); if (!x) return;
+    const d = parseFloat($('#me-d').value.replace(',', '.')); if (d > 0) x.d = Math.round(d * 10) / 10;
+    x.note = $('#me-n').value.trim(); save(); closeSheet(); render(); toast('Mesure modifiée');
+  },
+  'm-del': (b) => { const s = mset(); s.log = s.log.filter((x) => String(x.t) !== b.dataset.t); save(); closeSheet(); render(); },
   'm-clear': () => clearHistory('mesures'),
   'clear-hist': (b) => clearHistory(b.dataset.k),
   'm-cal-del': (b) => { const s = mset(); s.cal.splice(+b.dataset.i, 1); fitCal(); save(); render(); },
