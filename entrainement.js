@@ -79,9 +79,9 @@ function exercisesHTML() {
 }
 function sessionRow2(s) {
   const dr = (s.drills || []).map(sigById).filter(Boolean);
-  return `<div class="row" style="align-items:flex-start"><div class="ic" style="background:${SESSION_COLORS[s.type] || 'var(--accent)'}">${I.train}</div><div class="main"><div class="t">${esc(s.type)} · ${s.duration} min ${FEEL[s.feeling] || ''}</div><div class="s" style="white-space:normal">${fmtDay(s.date, { day: 'numeric', month: 'long' })}${s.notes ? ' — ' + esc(s.notes) : ''}</div>
+  return `<div class="row" style="align-items:flex-start"><div class="ic" style="background:${SESSION_COLORS[s.type] || 'var(--accent)'}">${I.train}</div><div class="main" data-a="session-edit" data-id="${s.id}" style="cursor:pointer"><div class="t">${esc(s.type)} · ${s.duration} min ${FEEL[s.feeling] || ''}</div><div class="s" style="white-space:normal">${fmtDay(s.date, { day: 'numeric', month: 'long' })}${s.notes ? ' — ' + esc(s.notes) : ''}</div>
     ${dr.length ? `<div class="drills">${dr.map((b) => `<button class="drill" data-a="ex-open" data-id="${esc(b.id)}">${thumbTag(b)}</button>`).join('')}</div>` : (s.drills?.length ? `<div class="s">${s.drills.length} exercice(s)</div>` : '')}</div>
-    <button class="del" data-a="del-session" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`;
+    <button class="del edit" data-a="session-edit" data-id="${s.id}" aria-label="Modifier">✎</button></div>`;
 }
 
 /* ================= Programme (analyse du swing + vidéos + signets) ================= */
@@ -115,15 +115,18 @@ function sheetExercise(id) {
   loadThumbs([b]);
   if (window.SG && b.caption === '' && b.cp == null) {} // légende courte déjà dans le titre
 }
-function sheetSession2(pre = []) {
+function sheetSession2(pre = [], edit = null) {
+  const s = edit || { type: SESSION_TYPES[0], date: isoDay(), duration: 60, feeling: 3, notes: '', drills: pre };
+  pre = s.drills || [];
   const choices = [...new Set([...pre, ...plan(), ...(E.golf || []).slice(0, 12).map((b) => b.id)])].map(sigById).filter(Boolean);
-  openSheet(sheetHead('Nouvelle séance', 'data-a="session-save2">Ajouter', 'Annuler')
-    + `<div class="group plain"><div class="field col" style="padding-top:12px;padding-bottom:12px"><div class="seg" id="ss-type" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr)">${SESSION_TYPES.map((t, i) => `<button type="button" data-v="${t}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div></div></div>
-     <div class="group plain mt"><div class="field"><label>Date</label><input type="date" id="ss-date" value="${isoDay()}"></div>
-       <div class="field"><label>Durée</label><select id="ss-dur">${[15, 30, 45, 60, 90, 120, 180, 240].map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
+  openSheet(sheetHead(edit ? 'Modifier la séance' : 'Nouvelle séance', `data-a="session-save2" data-id="${edit ? edit.id : ''}">${edit ? 'Enregistrer' : 'Ajouter'}`, 'Annuler')
+    + `<div class="group plain"><div class="field col" style="padding-top:12px;padding-bottom:12px"><div class="seg" id="ss-type" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr)">${SESSION_TYPES.map((t) => `<button type="button" data-v="${t}" class="${t === s.type ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>
+     <div class="group plain mt"><div class="field"><label>Date</label><input type="date" id="ss-date" value="${s.date}"></div>
+       <div class="field"><label>Durée</label><select id="ss-dur">${[...new Set([15, 30, 45, 60, 90, 120, 180, 240, +s.duration])].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === +s.duration ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
      ${choices.length ? `<div class="gh">Exercices travaillés</div><div class="ex-pick" id="ss-drills">${choices.map((b) => `<button type="button" class="pick ${pre.includes(b.id) ? 'on' : ''}" data-id="${esc(b.id)}">${thumbTag(b)}<span>${esc((b.title || b.snippet || b.theme).slice(0, 40))}</span></button>`).join('')}</div>` : ''}
-     <div class="gh">Ressenti</div><div class="group plain"><div class="days" id="ss-feel">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-v="${v}" class="${v === 3 ? 'on' : ''}" style="font-size:22px;width:52px;height:52px">${FEEL[v]}</button>`).join('')}</div></div>
-     <div class="group plain mt"><div class="field col"><textarea id="ss-notes" placeholder="Ce que j'ai travaillé, ce qui marche…"></textarea></div></div>`);
+     <div class="gh">Ressenti</div><div class="group plain"><div class="days" id="ss-feel">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-v="${v}" class="${v === (+s.feeling || 3) ? 'on' : ''}" style="font-size:22px;width:52px;height:52px">${FEEL[v]}</button>`).join('')}</div></div>
+     <div class="gh">Mes sensations</div><div class="group plain"><div class="field col"><textarea id="ss-notes" placeholder="Ce que j'ai travaillé, ce que j'ai ressenti, ce qui marche…">${esc(s.notes || '')}</textarea></div></div>
+     ${edit ? `<div class="btns"><button class="btn danger" data-a="del-session" data-id="${edit.id}">Supprimer la séance</button></div>` : ''}`);
   const single = (sel) => $$(sel + ' button').forEach((x) => (x.onclick = () => $$(sel + ' button').forEach((y) => y.classList.toggle('on', y === x))));
   single('#ss-type'); single('#ss-feel');
   $$('#ss-drills .pick').forEach((x) => (x.onclick = () => x.classList.toggle('on')));
@@ -138,11 +141,14 @@ Object.assign(A, {
   'ex-plan': (b) => { const id = b.dataset.id, p = plan(); const i = p.indexOf(id); if (i >= 0) p.splice(i, 1); else p.unshift(id); save(); closeSheet(); render(); toast(i >= 0 ? 'Retiré' : 'Ajouté à « À travailler »'); },
   'ex-did': (b) => { closeSheet(); setTimeout(() => sheetSession2([b.dataset.id]), 60); },
   'new-session': () => sheetSession2(),
-  'session-save2': () => {
-    db.sessions.unshift({ id: uid(), type: $('#ss-type button.on').dataset.v, date: $('#ss-date').value || isoDay(), duration: +$('#ss-dur').value,
-      feeling: +$('#ss-feel button.on').dataset.v, notes: $('#ss-notes').value.trim(), drills: $$('#ss-drills .pick.on').map((x) => x.dataset.id) });
-    db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); E.seg = 'journal'; go('train'); toast('Séance ajoutée');
+  'session-save2': (b) => {
+    const data = { type: $('#ss-type button.on').dataset.v, date: $('#ss-date').value || isoDay(), duration: +$('#ss-dur').value,
+      feeling: +$('#ss-feel button.on').dataset.v, notes: $('#ss-notes').value.trim(), drills: $$('#ss-drills .pick.on').map((x) => x.dataset.id) };
+    const old = b.dataset.id && db.sessions.find((x) => x.id === b.dataset.id);
+    if (old) Object.assign(old, data); else db.sessions.unshift({ id: uid(), ...data });
+    db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); E.seg = 'journal'; go('train'); toast(old ? 'Séance modifiée' : 'Séance ajoutée');
   },
+  'session-edit': (b) => { const s = db.sessions.find((x) => x.id === b.dataset.id); if (s) sheetSession2([], s); },
   'sig-link': () => sheetSigKey(true),
   'prog-sig': (b) => { E.seg = 'ex'; E.q = b.dataset.q; E.theme = 'Tous'; if (!sigKey()) return sheetSigKey(true); go('train'); },
   'prog-mail': async () => {
