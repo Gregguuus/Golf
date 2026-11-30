@@ -477,3 +477,5 @@ body.playing .tabbar { display: none; }
 .m-caps i { width: 22px; height: 22px; border-radius: 50%; background: #ffd23f; color: #111; font-style: normal; font-size: 12px; display: grid; place-items: center; }
 .m-caps .gap { color: #fff; font-weight: 600; font-size: 14px; padding: 5px 12px; }
 .m-caps button { border: 0; background: rgba(255,255,255,.2); color: #fff; border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+
+.row .del.edit { font-size: 18px; color: var(--accent); }

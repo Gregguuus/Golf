@@ -1007,7 +1007,7 @@ const A = {
     db.sessions.unshift({ id: uid(), type: $('#ss-type button.on').dataset.v, date: $('#ss-date').value || isoDay(), duration: +$('#ss-dur').value, feeling: +$('#ss-feel button.on').dataset.v, notes: $('#ss-notes').value.trim() });
     db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); render(); toast('Séance ajoutée');
   },
-  'del-session': (b) => { if (!confirm('Supprimer cette séance ?')) return; db.sessions = db.sessions.filter((s) => s.id !== b.dataset.id); save(); render(); },
+  'del-session': (b) => { if (!confirm('Supprimer cette séance ?')) return; db.sessions = db.sessions.filter((s) => s.id !== b.dataset.id); save(); closeSheet(); render(); },
 };
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { e.preventDefault(); f(b); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.search = e.target.value; $('#courses').innerHTML = courseListHTML(); searchPhoton(S.search); } });
