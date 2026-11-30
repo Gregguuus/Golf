@@ -85,17 +85,21 @@ function sessionRow2(s) {
 }
 
 /* ================= Programme (analyse du swing + vidéos + signets) ================= */
+const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
 const progDone = (id) => Object.values(db.progLog || {}).filter((l) => l.includes(id)).length;
 function programmeHTML() {
   if (typeof PROGRAMME === 'undefined') return '';
   const today = (db.progLog ||= {})[isoDay()] || [];
   const tag = (v) => (/^Validé|^Bien/.test(v) ? ['ok', '✓'] : /^À vérifier|^C'est le test/.test(v) ? ['check', '?'] : ['work', '!']);
-  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Chaque vidéo s'ouvre dans YouTube ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
+  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image) ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
     + PROGRAMME.map((p, i) => { const [cls, ic] = tag(p.vu), done = today.includes(p.id), n = progDone(p.id);
       return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div></div>
         <div class="prog-vu ${cls}"><b>${ic}</b>${esc(p.vu)}</div>
         <ol class="prog-steps">${p.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-        <div class="prog-vids">${p.videos.map(([t, u, l]) => `<a class="yt" href="${esc(u)}" target="_blank" rel="noopener"><span class="yt-ic">▶</span><span class="yt-t">${esc(t)}</span><span class="yt-l">${l}</span></a>`).join('')}</div>
+        <div class="prog-vids">${p.videos.map(([t, u, l]) => { const id = ytId(u); return id
+          ? `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${l}</span></button>
+             <div class="ytv-cap"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`
+          : `<a class="yt" href="${esc(u)}" target="_blank" rel="noopener"><span class="yt-ic">▶</span><span class="yt-t">${esc(t)}</span><span class="yt-l">${l}</span></a>`; }).join('')}</div>
         <div class="prog-sig">${p.signets.map((q) => `<button data-a="prog-sig" data-q="${esc(q)}">${I.search}${esc(q)}</button>`).join('')}</div>
         <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
           <button class="btn small ${done ? 'gray' : ''}" data-a="prog-done" data-id="${p.id}">${done ? '✓ Fait aujourd\'hui' : 'Je l\'ai fait'}${n ? ` · ${n}×` : ''}</button></div></div>`; }).join('')
@@ -158,6 +162,11 @@ Object.assign(A, {
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon programme golf', text }); return; }
     } catch (err) { if (err && err.name === 'AbortError') return; }
     location.href = `mailto:?subject=${encodeURIComponent('Mon programme golf')}&body=${encodeURIComponent(text + '\n\n' + new URL('programme.pdf', location.href).href)}`;
+  },
+  'yt-play': (b) => {
+    $$('.ytv iframe').forEach((f) => { const w = f.parentElement; w.innerHTML = w.dataset.html; });
+    const box = b.parentElement; box.dataset.html = box.innerHTML;
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vidéo"></iframe>` + box.querySelector('.ytv-cap').outerHTML;
   },
   'prog-done': (b) => { const l = ((db.progLog ||= {})[isoDay()] ||= []), k = l.indexOf(b.dataset.id); if (k >= 0) l.splice(k, 1); else l.push(b.dataset.id); save(); render(); },
 });

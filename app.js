@@ -651,7 +651,7 @@ function holeEditor(r, h) {
       <button class="pm" data-a="st" data-d="1" aria-label="Plus">+</button></div>
     <div class="lbl-sm">Putts</div>
     <div class="stepper sm"><button class="pm" data-a="pu" data-d="-1">−</button><div class="val"><b>${h.putts}</b></div><button class="pm" data-a="pu" data-d="1">+</button></div>
-    ${r.mapped && !h.parEst && !h.parFixed ? '' : `<div class="lbl-sm">Par du trou${h.parEst ? ' (estimé d\'après la longueur, corrigez-le si besoin)' : ''}</div><div class="seg">${[3, 4, 5].map((p) => `<button data-a="par" data-v="${p}" class="${h.par === p ? 'on' : ''}">Par ${p}</button>`).join('')}</div>`}`;
+    ${`<div class="lbl-sm">Par du trou${h.parEst ? ' (estimé d\'après la longueur, corrigez-le si besoin)' : ''}</div><div class="seg">${[3, 4, 5].map((p) => `<button data-a="par" data-v="${p}" class="${h.par === p ? 'on' : ''}">Par ${p}</button>`).join('')}</div>`}`;
 }
 function vRound() {
   const r = db.activeRound;
@@ -715,7 +715,7 @@ function vSwing() {
     + `<h2 class="sec">Mes swings</h2><div class="group" id="swings">${swingsHTML()}</div>`;
 }
 function swingsHTML() {
-  return S.swings.map((s) => `<div class="row"><button class="ic" style="border:0;background:#111" data-a="play-swing" data-id="${s.id}">${I.play}</button><button class="main" style="border:0;background:none;text-align:left;padding:0;color:inherit" data-a="play-swing" data-id="${s.id}"><div class="t">Swing du ${new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</div><div class="s">${new Date(s.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></button><button class="del" data-a="del-swing" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`).join('')
+  return S.swings.map((s) => `<div class="row"><button class="ic" style="border:0;background:#111" data-a="play-swing" data-id="${s.id}">${I.play}</button><button class="main" style="border:0;background:none;text-align:left;padding:0;color:inherit" data-a="play-swing" data-id="${s.id}"><div class="t">${s.note ? esc(s.note) : `Swing du ${new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</div><div class="s">${new Date(s.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></button><button class="del" data-a="del-swing" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`).join('')
     || '<div class="empty">Filmez votre swing pour le revoir au ralenti.</div>';
 }
 const FEEL = ['', '😣', '😕', '😐', '🙂', '🤩'];
@@ -820,7 +820,10 @@ function sheetPlayer(id) {
   openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video></div>
        <div class="seg mt" id="rate">${[[0.0625, '×1/16'], [0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.125 ? 'on' : ''}">${l}</button>`).join('')}</div>
        <div class="btns two"><button class="btn gray" id="fb">‹ Image</button><button class="btn gray" id="ff">Image ›</button></div>
-       <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>`, () => URL.revokeObjectURL(url));
+       <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>
+       <div class="gh">Ma note</div><div class="group plain"><div class="field col"><textarea id="sw-note" placeholder="Ex. : sandwedge pieds joints, bon fouet">${esc(s.note || '')}</textarea></div>
+         <div class="field"><label>Date</label><input type="date" id="sw-date" value="${isoDay(new Date(s.date))}"></div></div>
+       <div class="btns"><button class="btn" data-a="swing-save" data-id="${s.id}">Enregistrer la note</button></div>`, () => URL.revokeObjectURL(url));
   const v = $('#pv'), setRate = (r) => { try { v.playbackRate = r; } catch { v.playbackRate = 0.25; } };
   setRate(0.125); v.onloadedmetadata = () => setRate(0.125);
   $$('#rate button').forEach((b) => (b.onclick = () => { setRate(+b.dataset.v); v.play(); $$('#rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
@@ -830,7 +833,15 @@ function sheetPlayer(id) {
 function sheetRoundView(r) {
   openSheet(sheetHead(esc(r.course)) + `<div class="card score-head"><div><b>${rStrokes(r)}</b><span>Score</span></div><div><b>${toPar(rDiff(r))}</b><span>Par</span></div><div><b>${sum(r.holes, (h) => h.putts)}</b><span>Putts</span></div></div>
        <p class="foot" style="text-align:center;margin-bottom:12px">${fmtDay(r.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>${scorecardHTML(r)}
-       <div class="btns"><button class="btn danger" data-a="del-round" data-id="${r.id}">Supprimer la partie</button></div>`);
+       <div class="btns"><button class="btn" data-a="round-edit" data-id="${r.id}">✎ Modifier la partie</button><button class="btn danger" data-a="del-round" data-id="${r.id}">Supprimer la partie</button></div>`);
+}
+function sheetRoundEdit(r) {
+  const num = (cls, i, v, min, max) => `<input class="${cls}" data-i="${i}" type="number" inputmode="numeric" min="${min}" max="${max}" value="${v || ''}" placeholder="–">`;
+  openSheet(sheetHead('Modifier la partie', `data-a="round-save" data-id="${r.id}">Enregistrer`, 'Annuler')
+    + `<div class="group plain"><div class="field"><label>Golf</label><input id="re-course" value="${esc(r.course)}"></div>
+       <div class="field"><label>Date</label><input type="date" id="re-date" value="${r.date}"></div></div>
+     <div class="gh">Trou par trou</div><div class="card pad"><table class="re-tab"><thead><tr><th>Trou</th><th>Par</th><th>Score</th><th>Putts</th></tr></thead><tbody>
+       ${r.holes.map((h, i) => `<tr><td>${i + 1}</td><td>${num('re-par', i, h.par, 3, 6)}</td><td>${num('re-sc', i, h.strokes, 1, 15)}</td><td>${num('re-pu', i, h.putts, 0, 8)}</td></tr>`).join('')}</tbody></table></div>`);
 }
 function sheetRoundMenu() {
   openSheet(sheetHead('Partie en cours') + `<div class="group plain"><button class="row" data-a="finish"><div class="main"><div class="t" style="color:var(--accent)">Terminer et enregistrer</div></div></button>
@@ -996,11 +1007,26 @@ const A = {
   finish: () => { closeSheet(); finishRound(); },
   abandon: () => { if (confirm('Abandonner la partie ? Elle ne sera pas enregistrée.')) { db.activeRound = null; curCourse = null; save(); releaseWake(); closeSheet(); closePlay(); } },
   'view-round': (b) => { const r = db.rounds.find((x) => x.id === b.dataset.id); r && sheetRoundView(r); },
+  'round-edit': (b) => { const r = db.rounds.find((x) => x.id === b.dataset.id); if (r) { closeSheet(); setTimeout(() => sheetRoundEdit(r), 60); } },
+  'round-save': (b) => {
+    const r = db.rounds.find((x) => x.id === b.dataset.id); if (!r) return;
+    const val = (cls, i) => { const v = $(`.${cls}[data-i="${i}"]`).value.trim(); return v === '' ? 0 : Math.max(0, parseInt(v, 10) || 0); };
+    r.course = $('#re-course').value.trim() || r.course; r.date = $('#re-date').value || r.date;
+    r.holes.forEach((h, i) => { h.par = val('re-par', i) || h.par; h.strokes = val('re-sc', i); h.putts = Math.min(val('re-pu', i), h.strokes || 8); });
+    r.complete = r.holes.every((h) => h.strokes);
+    db.rounds.sort((x, y) => y.date.localeCompare(x.date)); save(); closeSheet(); render(); setTimeout(() => sheetRoundView(r), 60); toast('Partie modifiée');
+  },
   'del-round': (b) => { if (!confirm('Supprimer cette partie ?')) return; db.rounds = db.rounds.filter((x) => x.id !== b.dataset.id); save(); closeSheet(); render(); },
   'cam-on': camOn,
   'cam-off': () => { stopCam(); render(); },
   rec: toggleRec,
   'play-swing': (b) => sheetPlayer(b.dataset.id),
+  'swing-save': async (b) => {
+    const s = S.swings.find((x) => x.id === b.dataset.id); if (!s) return;
+    s.note = $('#sw-note').value.trim(); const d = $('#sw-date').value; if (d && d !== isoDay(new Date(s.date))) s.date = new Date(d + 'T' + new Date(s.date).toTimeString().slice(0, 8)).toISOString();
+    try { await vPut(s); } catch { return toast('Impossible d\'enregistrer'); }
+    await loadSwings(); toast('Swing mis à jour');
+  },
   'del-swing': async (b) => { if (!confirm('Supprimer cette vidéo ?')) return; await vDel(b.dataset.id); loadSwings(); },
   'new-session': sheetSession,
   'session-save': () => {
