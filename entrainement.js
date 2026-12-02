@@ -212,6 +212,8 @@ function sessionRow2(s) {
 }
 
 /* ================= Programme (analyse du swing + vidéos + signets) ================= */
+const ytStart = (u) => +((String(u).match(/[?&]t=(\d+)/) || [])[1] || 0);
+const ytAt = (u) => { const s = ytStart(u); return s ? ` · à partir de ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : ''; };
 const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
 const progDone = (id) => Object.values(db.progLog || {}).filter((l) => l.includes(id)).length;
 /* Minuteur des tranches de 5 minutes */
@@ -268,14 +270,14 @@ function programmeHTML() {
   const tag = (v) => (/^Validé|^Bien/.test(v) ? ['ok', '✓'] : /^À vérifier|^C'est le test/.test(v) ? ['check', '?'] : ['work', '!']);
   return `<div class="pt-seq"><div><b>Séance en tranches de 5 minutes</b><span>${PROGRAMME.length} exercices × 5 min = ${hTxt(PROGRAMME.length * 5)}. L'appli sonne à chaque fin de tranche et passe au suivant.</span></div>
       ${PT.seq ? '<button class="btn gray" data-a="pt-stop">Arrêter la séance</button>' : `<button class="btn" data-a="pt-seq">⏱ Lancer la séance (${hTxt(PROGRAMME.length * 5)})</button>`}</div>
-    <p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image), en français ou avec les sous-titres français ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
+    <p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image) et démarrent au moment où l'exercice est expliqué, en français ou avec les sous-titres français ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
     + PROGRAMME.map((p, i) => { const [cls, ic] = tag(p.vu), done = today.includes(p.id), n = progDone(p.id);
       return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div><span class="pill">5 min</span></div>${ptBox(p)}
         <div class="prog-vu ${cls}"><b>${ic}</b>${esc(p.vu)}</div>
         <ol class="prog-steps">${p.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         <div class="prog-vids">${p.videos.map(([t, u, l]) => { const id = ytId(u); return id
-          ? `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${l}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${l === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button>
-             <div class="ytv-cap"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`
+          ? `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${l}" data-s="${ytStart(u)}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${l === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button>
+             <div class="ytv-cap"><span>${esc(t)}<em class="yt-at">${ytAt(u)}</em></span><a href="${esc(u)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`
           : `<a class="yt" href="${esc(u)}" target="_blank" rel="noopener"><span class="yt-ic">▶</span><span class="yt-t">${esc(t)}</span><span class="yt-l">${l}</span></a>`; }).join('')}</div>
         <div class="prog-sig">${p.signets.map((q) => `<button data-a="prog-sig" data-q="${esc(q)}">${I.search}${esc(q)}</button>`).join('')}</div>
         <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
@@ -357,7 +359,7 @@ Object.assign(A, {
   'yt-play': (b) => {
     $$('.ytv iframe').forEach((f) => { const w = f.parentElement; w.innerHTML = w.dataset.html; });
     const box = b.parentElement; box.dataset.html = box.innerHTML;
-    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0&hl=fr&cc_lang_pref=fr${b.dataset.l === 'FR' ? '' : '&cc_load_policy=1'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vidéo"></iframe>` + box.querySelector('.ytv-cap').outerHTML;
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0${+b.dataset.s ? '&start=' + b.dataset.s : ''}&hl=fr&cc_lang_pref=fr${b.dataset.l === 'FR' ? '' : '&cc_load_policy=1'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vidéo"></iframe>` + box.querySelector('.ytv-cap').outerHTML;
   },
   'yt-list': () => {
     const u = prompt('Collez le lien de votre playlist YouTube (il contient « list= ») :', db.settings.ytList || '');
