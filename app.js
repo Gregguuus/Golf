@@ -766,7 +766,7 @@ function swingsHTML() {
 }
 const FEEL = ['', '😣', '😕', '😐', '🙂', '🤩'];
 const SESSION_TYPES = ['Practice', 'Putting', 'Petit jeu', 'Bunker', 'Parcours', 'Physique'];
-const SESSION_COLORS = { Practice: '#0b7a4b', Putting: '#1f6fe0', 'Petit jeu': '#b8912f', Bunker: '#c47a2c', Parcours: '#2d8a5b', Physique: '#e0312b' };
+const SESSION_COLORS = { Practice: '#1f5c3e', Putting: '#3c7a93', 'Petit jeu': '#7fa84a', Bunker: '#c9a96a', Parcours: '#4f8f5f', Physique: '#c8402f' };
 function sessionRow(s) {
   return `<div class="row"><div class="ic" style="background:${SESSION_COLORS[s.type] || 'var(--accent)'}">${I.train}</div><div class="main"><div class="t">${esc(s.type)} · ${s.duration} min ${FEEL[s.feeling] || ''}</div><div class="s">${fmtDay(s.date, { day: 'numeric', month: 'long' })}${s.notes ? ' — ' + esc(s.notes) : ''}</div></div><button class="del" data-a="del-session" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`;
 }
