@@ -91,20 +91,21 @@ function statsHTML() {
   // Carte héros
   const hero = `<div class="st-hero"><div class="st-k">Temps d'entraînement</div><div class="st-big">${hTxt(min)}</div>
     <div class="st-cmp ${diff > 0 ? 'up' : diff < 0 ? 'down' : ''}">${pmin || min ? (diff === 0 ? 'Autant qu\'en' : (diff > 0 ? '▲ ' : '▼ ') + hTxt(Math.abs(diff)) + (diff > 0 ? ' de plus qu\'en' : ' de moins qu\'en')) + ' ' + monthName(addMonth(m, -1)).split(' ')[0].toLowerCase() : 'Aucune séance pour l\'instant'}</div>
+    <button class="st-edit" data-a="st-month-edit" data-m="${m}">✎ Modifier</button>
     <div class="st-row"><div><b>${ms.length}</b><span>Séances</span></div><div><b>${sum(ms, (s) => (s.drills || []).length) + progIn(m)}</b><span>Exercices</span></div><div><b>${feelAvg(ms)}</b><span>Ressenti</span></div></div></div>`;
   // Calendrier du mois
   const first = new Date(m + '-01T12:00:00'), nDays = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate(), lead = (first.getDay() + 6) % 7;
   const byDay = {}; ms.forEach((s) => (byDay[s.date] ||= []).push(s));
-  const cal = `<div class="card pad mt"><div class="st-h">Mes jours d'entraînement</div><div class="cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<i>${d}</i>`).join('')}${'<span></span>'.repeat(lead)}
+  const cal = `<div class="card pad mt"><div class="st-h">Mes jours d'entraînement</div><div class="cal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((d) => `<i>${d}</i>`).join('')}${'<span class="blank"></span>'.repeat(lead)}
     ${[...Array(nDays)].map((_, i) => { const d = `${m}-${String(i + 1).padStart(2, '0')}`, ss = byDay[d] || [];
-      return `<span class="${ss.length ? 'on' : ''} ${d === isoDay() ? 'today' : ''}" ${ss.length ? `style="background:${SESSION_COLORS[ss[0].type] || 'var(--accent)'}"` : ''}>${i + 1}</span>`; }).join('')}</div>
-    <p class="foot" style="margin:10px 0 0">${Object.keys(byDay).length} jour${Object.keys(byDay).length > 1 ? 's' : ''} d'entraînement${weeksStreak() > 1 ? ` · 🔥 ${weeksStreak()} semaines d'affilée` : ''}</p></div>`;
+      return `<button class="${ss.length ? 'on' : ''} ${d === isoDay() ? 'today' : ''}" data-a="st-day" data-d="${d}" ${d > isoDay() ? 'disabled' : ''} ${ss.length ? `style="background:${SESSION_COLORS[ss[0].type] || 'var(--accent)'}"` : ''}>${i + 1}</button>`; }).join('')}</div>
+    <p class="foot" style="margin:10px 0 0">Touchez un jour pour ajouter ou corriger une séance. ${Object.keys(byDay).length} jour${Object.keys(byDay).length > 1 ? 's' : ''} d'entraînement${weeksStreak() > 1 ? ` · 🔥 ${weeksStreak()} semaines d'affilée` : ''}</p></div>`;
   // Répartition par type
   const by = {}; ms.forEach((s) => { const x = (by[s.type] ||= { min: 0, n: 0, feel: 0 }); x.min += +s.duration || 0; x.n++; x.feel += +s.feeling || 3; });
   const types = Object.entries(by).sort((a, b) => b[1].min - a[1].min);
   const rep = types.length ? `<div class="card pad mt"><div class="st-h">Ce que je travaille le plus</div><div class="st-donut">${donut(types.map(([t, x]) => [x.min, SESSION_COLORS[t] || 'var(--accent)']), min, [hTxt(min), 'au total'])}
       <div class="st-leg">${types.map(([t, x]) => `<div><span class="dot" style="background:${SESSION_COLORS[t] || 'var(--accent)'}"></span><span class="lt">${esc(t)}</span><b>${Math.round((x.min / (min || 1)) * 100)} %</b></div>`).join('')}</div></div>
-      <div class="st-list">${types.map(([t, x]) => `<div><span class="lt">${esc(t)}</span><span class="lv">${x.n} séance${x.n > 1 ? 's' : ''} · ${hTxt(x.min)}</span><span>${FEEL[Math.round(x.feel / x.n)]}</span></div>`).join('')}</div>
+      <div class="st-list">${types.map(([t, x]) => `<div data-a="st-month-edit" data-m="${m}" data-t="${esc(t)}"><span class="lt">${esc(t)}</span><span class="lv">${x.n} séance${x.n > 1 ? 's' : ''} · ${hTxt(x.min)}</span><span>${FEEL[Math.round(x.feel / x.n)]}</span>${I.chev}</div>`).join('')}</div>
       <p class="st-tip">${tipFor(types, by)}</p></div>` : '';
   // 6 derniers mois
   const months = [...Array(6)].map((_, i) => addMonth(m, i - 5)), mm = months.map((x) => ({ m: x, ss: inMonth(x) })), top = Math.max(60, ...mm.map((x) => sum(x.ss, (s) => +s.duration || 0)));
@@ -116,7 +117,7 @@ function statsHTML() {
   ms.forEach((s) => (s.drills || []).forEach((id) => { const b = sigById(id); const k = b ? (b.title || b.snippet || '@' + b.author).slice(0, 48) : 'Exercice Instagram'; ex[k] = (ex[k] || 0) + 1; }));
   Object.entries(db.progLog || {}).filter(([d]) => d.startsWith(m)).forEach(([, l]) => l.forEach((id) => { const p = (typeof PROGRAMME !== 'undefined' ? PROGRAMME : []).find((q) => q.id === id); if (p) ex[p.titre] = (ex[p.titre] || 0) + 1; }));
   const tops = Object.entries(ex).sort((a, b) => b[1] - a[1]).slice(0, 5), tmax = tops.length ? tops[0][1] : 1;
-  const exs = tops.length ? `<div class="card pad mt"><div class="st-h">Exercices les plus faits</div>${tops.map(([t, n], i) => `<div class="tstat-bar"><div class="tstat-bt"><span>${i === 0 ? '🥇 ' : ''}${esc(t)}</span><b>${n}×</b></div><div class="tstat-track"><i style="width:${(n / tmax) * 100}%"></i></div></div>`).join('')}</div>` : '';
+  const exs = `<div class="card pad mt"><div class="st-h" style="display:flex;justify-content:space-between">Exercices les plus faits<button class="link" data-a="st-prog" data-m="${m}">Modifier</button></div>${tops.length ? '' : '<div class="muted" style="font-size:14px">Aucun exercice noté ce mois-ci.</div>'}${tops.map(([t, n], i) => `<div class="tstat-bar"><div class="tstat-bt"><span>${i === 0 ? '🥇 ' : ''}${esc(t)}</span><b>${n}×</b></div><div class="tstat-track"><i style="width:${(n / tmax) * 100}%"></i></div></div>`).join('')}</div>`;
   // Méthode Harada sur le mois
   let hr = '';
   if (typeof H === 'function') {
@@ -125,6 +126,28 @@ function statsHTML() {
     hr = `<button class="card pad mt st-hr" data-a="harada"><div class="st-h" style="color:var(--gold)">Routines Harada</div><div class="st-hr-r">${typeof ring === 'function' ? ring(pct, 56, 6) : ''}<div><b>${pct} %</b><span>des routines faites · ${full} journée${full > 1 ? 's' : ''} complète${full > 1 ? 's' : ''}</span></div>${I.chev}</div></button>`;
   }
   return nav + hero + (ms.length ? rep : `<div class="group mt"><div class="empty">Aucune séance en ${monthName(m).toLowerCase()}.<br>Touchez ‹ pour voir les mois précédents.</div></div>`) + cal + bars + exs + hr;
+}
+/* Feuilles de modification des stats */
+function sheetDayStats(d) {
+  const ss = db.sessions.filter((s) => s.date === d);
+  openSheet(sheetHead(fmtDay(d, { weekday: 'long', day: 'numeric', month: 'long' }))
+    + (ss.length ? `<div class="group">${ss.map(sessionRow2).join('')}</div>` : `<div class="group"><div class="empty">Aucune séance ce jour-là.</div></div>`)
+    + `<div class="btns"><button class="btn" data-a="st-add" data-d="${d}">${I.plus}Ajouter une séance ce jour-là</button></div>`);
+}
+function sheetMonthEdit(m, type) {
+  const ss = inMonth(m).filter((s) => !type || s.type === type), last = m === isoDay().slice(0, 7) ? isoDay() : `${m}-15`;
+  openSheet(sheetHead(type ? `${esc(type)} · ${monthName(m)}` : monthName(m))
+    + `<p class="foot" style="margin:0 4px 10px">Touchez une séance pour changer sa date, sa durée, son type ou son ressenti. Les stats se recalculent toutes seules.</p>`
+    + (ss.length ? `<div class="group">${ss.map(sessionRow2).join('')}</div>` : `<div class="group"><div class="empty">Aucune séance.</div></div>`)
+    + `<div class="btns"><button class="btn" data-a="st-add" data-d="${last}">${I.plus}Ajouter une séance oubliée</button></div>`);
+}
+function sheetProgMonth(m) {
+  const P = typeof PROGRAMME !== 'undefined' ? PROGRAMME : [];
+  const cnt = (id) => Object.entries(db.progLog || {}).filter(([d]) => d.startsWith(m)).reduce((n, [, l]) => n + l.filter((x) => x === id).length, 0);
+  openSheet(sheetHead(`Exercices · ${monthName(m)}`)
+    + `<p class="foot" style="margin:0 4px 10px">Combien de fois avez-vous fait chaque exercice du programme ce mois-ci ?</p><div class="group plain" id="st-prog">`
+    + P.map((p) => `<div class="row"><div class="main"><div class="t">${esc(p.titre)}</div></div><div class="mini-step"><button data-a="st-prog-step" data-m="${m}" data-id="${p.id}" data-d="-1">−</button><b>${cnt(p.id)}</b><button data-a="st-prog-step" data-m="${m}" data-id="${p.id}" data-d="1">+</button></div></div>`).join('')
+    + `</div><p class="foot">Les exercices Instagram se modifient dans chaque séance.</p>`);
 }
 function tipFor(types, by) {
   const missing = SESSION_TYPES.filter((t) => !by[t] && t !== 'Physique');
@@ -201,8 +224,8 @@ function sheetExercise(id) {
   loadThumbs([b]);
   if (window.SG && b.caption === '' && b.cp == null) {} // légende courte déjà dans le titre
 }
-function sheetSession2(pre = [], edit = null) {
-  const s = edit || { type: SESSION_TYPES[0], date: isoDay(), duration: 60, feeling: 3, notes: '', drills: pre };
+function sheetSession2(pre = [], edit = null, day = null) {
+  const s = edit || { type: SESSION_TYPES[0], date: day || isoDay(), duration: 60, feeling: 3, notes: '', drills: pre };
   pre = s.drills || [];
   const choices = [...new Set([...pre, ...plan(), ...(E.golf || []).slice(0, 12).map((b) => b.id)])].map(sigById).filter(Boolean);
   openSheet(sheetHead(edit ? 'Modifier la séance' : 'Nouvelle séance', `data-a="session-save2" data-id="${edit ? edit.id : ''}">${edit ? 'Enregistrer' : 'Ajouter'}`, 'Annuler')
@@ -222,6 +245,16 @@ function sheetSession2(pre = [], edit = null) {
 /* ================= Actions ================= */
 Object.assign(A, {
   't-seg': (b) => { E.seg = b.dataset.v; go('train'); },
+  'st-day': (b) => sheetDayStats(b.dataset.d),
+  'st-add': (b) => { closeSheet(); setTimeout(() => sheetSession2([], null, b.dataset.d), 60); },
+  'st-month-edit': (b) => sheetMonthEdit(b.dataset.m, b.dataset.t),
+  'st-prog': (b) => sheetProgMonth(b.dataset.m),
+  'st-prog-step': (b) => {
+    const m = b.dataset.m, id = b.dataset.id, log = (db.progLog ||= {});
+    if (+b.dataset.d > 0) { const d = m === isoDay().slice(0, 7) ? isoDay() : `${m}-15`; (log[d] ||= []).push(id); }
+    else { const d = Object.keys(log).filter((k) => k.startsWith(m) && log[k].includes(id)).sort().pop(); if (!d) return; log[d].splice(log[d].lastIndexOf(id), 1); if (!log[d].length) delete log[d]; }
+    save(); render(); sheetProgMonth(m);
+  },
   'stats-month': (b) => { E.month = b.dataset.m; E.seg = 'stats'; go('train'); },
   't-theme': (b) => { E.theme = b.dataset.v; render(); },
   'ex-open': (b) => sheetExercise(b.dataset.id),
@@ -233,7 +266,7 @@ Object.assign(A, {
       feeling: +$('#ss-feel button.on').dataset.v, notes: $('#ss-notes').value.trim(), drills: $$('#ss-drills .pick.on').map((x) => x.dataset.id) };
     const old = b.dataset.id && db.sessions.find((x) => x.id === b.dataset.id);
     if (old) Object.assign(old, data); else db.sessions.unshift({ id: uid(), ...data });
-    db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); E.seg = 'journal'; go('train'); toast(old ? 'Séance modifiée' : 'Séance ajoutée');
+    db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); closeSheet(); if (E.seg !== 'stats') E.seg = 'journal'; else E.month = data.date.slice(0, 7); go('train'); toast(old ? 'Séance modifiée' : 'Séance ajoutée');
   },
   'session-edit': (b) => { const s = db.sessions.find((x) => x.id === b.dataset.id); if (s) sheetSession2([], s); },
   'sig-link': () => sheetSigKey(true),
