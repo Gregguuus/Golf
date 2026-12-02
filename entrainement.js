@@ -214,22 +214,32 @@ function sessionRow2(s) {
 /* ================= Programme (analyse du swing + vidéos + signets) ================= */
 const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
 const progDone = (id) => Object.values(db.progLog || {}).filter((l) => l.includes(id)).length;
+const ytListId = (u) => (String(u || '').match(/[?&]list=([\w-]+)/) || [])[1];
+function ytListHTML() {
+  const u = db.settings.ytList, id = ytListId(u);
+  return `<div class="card pad mt"><div class="st-h">Ma playlist YouTube</div>`
+    + (id ? `<div class="ytv"><iframe src="https://www.youtube-nocookie.com/embed/videoseries?list=${id}&playsinline=1&rel=0&hl=fr&cc_lang_pref=fr" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy" title="Ma playlist"></iframe></div>
+         <div class="btns two"><a class="btn" href="https://www.youtube.com/playlist?list=${id}" target="_blank" rel="noopener">Ouvrir dans YouTube</a><button class="btn gray" data-a="yt-list">Changer</button></div>`
+       : `<p class="foot" style="margin:0 0 12px">Rangez vos vidéos de golf dans une playlist YouTube (« Enregistrer » sous une vidéo, puis « Nouvelle playlist »), mettez-la en « Non répertoriée » ou « Publique », puis collez son lien ici : elle s'affichera dans Mon Golf.</p><div class="btns"><button class="btn" data-a="yt-list">Coller le lien de ma playlist</button></div>`)
+    + `</div>`;
+}
 function programmeHTML() {
   if (typeof PROGRAMME === 'undefined') return '';
   const today = (db.progLog ||= {})[isoDay()] || [];
   const tag = (v) => (/^Validé|^Bien/.test(v) ? ['ok', '✓'] : /^À vérifier|^C'est le test/.test(v) ? ['check', '?'] : ['work', '!']);
-  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image) ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
+  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image), en français ou avec les sous-titres français ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
     + PROGRAMME.map((p, i) => { const [cls, ic] = tag(p.vu), done = today.includes(p.id), n = progDone(p.id);
       return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div></div>
         <div class="prog-vu ${cls}"><b>${ic}</b>${esc(p.vu)}</div>
         <ol class="prog-steps">${p.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         <div class="prog-vids">${p.videos.map(([t, u, l]) => { const id = ytId(u); return id
-          ? `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${l}</span></button>
+          ? `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${l}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${l === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button>
              <div class="ytv-cap"><span>${esc(t)}</span><a href="${esc(u)}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`
           : `<a class="yt" href="${esc(u)}" target="_blank" rel="noopener"><span class="yt-ic">▶</span><span class="yt-t">${esc(t)}</span><span class="yt-l">${l}</span></a>`; }).join('')}</div>
         <div class="prog-sig">${p.signets.map((q) => `<button data-a="prog-sig" data-q="${esc(q)}">${I.search}${esc(q)}</button>`).join('')}</div>
         <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
           <button class="btn small ${done ? 'gray' : ''}" data-a="prog-done" data-id="${p.id}">${done ? '✓ Fait aujourd\'hui' : 'Je l\'ai fait'}${n ? ` · ${n}×` : ''}</button></div></div>`; }).join('')
+    + ytListHTML()
     + `<div class="btns"><button class="btn" data-a="prog-mail">✉︎ Envoyer le programme par mail</button><a class="btn gray" href="programme.pdf" target="_blank" rel="noopener">⤓ Le programme en PDF</a></div>`;
 }
 
@@ -305,7 +315,12 @@ Object.assign(A, {
   'yt-play': (b) => {
     $$('.ytv iframe').forEach((f) => { const w = f.parentElement; w.innerHTML = w.dataset.html; });
     const box = b.parentElement; box.dataset.html = box.innerHTML;
-    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vidéo"></iframe>` + box.querySelector('.ytv-cap').outerHTML;
+    box.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.id}?autoplay=1&playsinline=1&rel=0&hl=fr&cc_lang_pref=fr${b.dataset.l === 'FR' ? '' : '&cc_load_policy=1'}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen title="Vidéo"></iframe>` + box.querySelector('.ytv-cap').outerHTML;
+  },
+  'yt-list': () => {
+    const u = prompt('Collez le lien de votre playlist YouTube (il contient « list= ») :', db.settings.ytList || '');
+    if (u == null) return; if (u.trim() && !ytListId(u)) return toast('Ce lien n\'est pas une playlist (il manque « list= »)');
+    db.settings.ytList = u.trim(); save(); render(); toast(u.trim() ? 'Playlist ajoutée' : 'Playlist retirée');
   },
   'prog-done': (b) => { const l = ((db.progLog ||= {})[isoDay()] ||= []), k = l.indexOf(b.dataset.id); if (k >= 0) l.splice(k, 1); else l.push(b.dataset.id); save(); render(); },
 });
