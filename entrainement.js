@@ -214,6 +214,45 @@ function sessionRow2(s) {
 /* ================= Programme (analyse du swing + vidéos + signets) ================= */
 const ytId = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/)([\w-]{11})/) || [])[1];
 const progDone = (id) => Object.values(db.progLog || {}).filter((l) => l.includes(id)).length;
+/* Minuteur des tranches de 5 minutes */
+const SLICE = 5 * 60;
+const PT = { id: null, left: 0, run: false, seq: false, iv: null, wl: null };
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+function beep(n = 3) {
+  try { const A = new (window.AudioContext || window.webkitAudioContext)(); for (let i = 0; i < n; i++) { const o = A.createOscillator(), g = A.createGain(); o.frequency.value = 880; o.connect(g); g.connect(A.destination); const t = A.currentTime + i * .35; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.4, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + .25); o.start(t); o.stop(t + .3); } } catch {}
+  try { navigator.vibrate && navigator.vibrate([300, 150, 300]); } catch {}
+}
+function ptPaint() {
+  const box = PT.id && $(`#pt-${PT.id}`); if (!box) return;
+  box.querySelector('b').textContent = mmss(PT.left);
+  box.querySelector('.pt-bar i').style.width = `${(1 - PT.left / SLICE) * 100}%`;
+  box.querySelector('[data-a=pt-pause]').textContent = PT.run ? 'Pause' : 'Reprendre';
+}
+function ptTick() {
+  if (!PT.run) return; PT.left--; ptPaint();
+  if (PT.left > 0) return;
+  clearInterval(PT.iv); PT.run = false; beep();
+  const l = ((db.progLog ||= {})[isoDay()] ||= []); if (!l.includes(PT.id)) l.push(PT.id); save();
+  const k = PROGRAMME.findIndex((p) => p.id === PT.id), next = PROGRAMME[k + 1];
+  if (PT.seq && next) { toast(`5 min terminées ✓ Suivant : ${next.titre}`); ptStart(next.id, true); }
+  else { const seq = PT.seq; ptStop(); if (seq) ptSaveSession(); else toast('5 minutes terminées ✓'); }
+}
+async function ptStart(id, seq = false) {
+  clearInterval(PT.iv); Object.assign(PT, { id, left: SLICE, run: true, seq }); if (!PT.t0 || !seq) PT.t0 = Date.now();
+  try { if ('wakeLock' in navigator && !PT.wl) PT.wl = await navigator.wakeLock.request('screen'); } catch {}
+  render(); PT.iv = setInterval(ptTick, 1000);
+  setTimeout(() => { const c = $(`#pt-${id}`); if (c) c.closest('.prog').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
+}
+function ptStop() { clearInterval(PT.iv); PT.id = null; PT.run = false; PT.seq = false; try { PT.wl && PT.wl.release(); } catch {} PT.wl = null; render(); }
+function ptSaveSession() {
+  const min = Math.max(5, Math.round((Date.now() - (PT.t0 || Date.now())) / 300000) * 5);
+  db.sessions.unshift({ id: uid(), type: 'Practice', date: isoDay(), duration: min, feeling: 3, notes: `Programme en tranches de 5 min (${PROGRAMME.length} exercices)`, drills: [] });
+  db.sessions.sort((a, b) => b.date.localeCompare(a.date)); save(); render(); toast(`Séance de ${hTxt(min)} ajoutée au journal ✓`);
+}
+const ptBox = (p) => PT.id === p.id
+  ? `<div class="pt" id="pt-${p.id}"><div class="pt-top"><span>⏱ Tranche de 5 min${PT.seq ? ` · ${PROGRAMME.findIndex((q) => q.id === p.id) + 1}/${PROGRAMME.length}` : ''}</span><b>${mmss(PT.left)}</b></div><div class="pt-bar"><i style="width:${(1 - PT.left / SLICE) * 100}%"></i></div>
+     <div class="pt-btns"><button data-a="pt-pause">${PT.run ? 'Pause' : 'Reprendre'}</button>${PT.seq ? '<button data-a="pt-next">Suivant ›</button>' : ''}<button data-a="pt-stop">Arrêter</button></div></div>`
+  : `<button class="pt-go" data-a="pt-start" data-id="${p.id}">⏱ Lancer 5 min</button>`;
 const ytListId = (u) => (String(u || '').match(/[?&]list=([\w-]+)/) || [])[1];
 function ytListHTML() {
   const u = db.settings.ytList, id = ytListId(u);
@@ -227,9 +266,11 @@ function programmeHTML() {
   if (typeof PROGRAMME === 'undefined') return '';
   const today = (db.progLog ||= {})[isoDay()] || [];
   const tag = (v) => (/^Validé|^Bien/.test(v) ? ['ok', '✓'] : /^À vérifier|^C'est le test/.test(v) ? ['check', '?'] : ['work', '!']);
-  return `<p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image), en français ou avec les sous-titres français ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
+  return `<div class="pt-seq"><div><b>Séance en tranches de 5 minutes</b><span>${PROGRAMME.length} exercices × 5 min = ${hTxt(PROGRAMME.length * 5)}. L'appli sonne à chaque fin de tranche et passe au suivant.</span></div>
+      ${PT.seq ? '<button class="btn gray" data-a="pt-stop">Arrêter la séance</button>' : `<button class="btn" data-a="pt-seq">⏱ Lancer la séance (${hTxt(PROGRAMME.length * 5)})</button>`}</div>
+    <p class="foot" style="margin:12px 4px 14px">Tiré de l'analyse de votre swing au sandwedge et des consignes de votre pro. Les vidéos se lisent ici même (touchez l'image), en français ou avec les sous-titres français ; « Mes signets » cherche dans vos vidéos Instagram.</p>`
     + PROGRAMME.map((p, i) => { const [cls, ic] = tag(p.vu), done = today.includes(p.id), n = progDone(p.id);
-      return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div></div>
+      return `<div class="card pad prog ${done ? 'done' : ''}"><div class="prog-top"><span class="prog-n">${i + 1}</span><div class="main"><div class="prog-t">${esc(p.titre)}</div><div class="prog-b">${esc(p.but)}</div></div><span class="pill">5 min</span></div>${ptBox(p)}
         <div class="prog-vu ${cls}"><b>${ic}</b>${esc(p.vu)}</div>
         <ol class="prog-steps">${p.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
         <div class="prog-vids">${p.videos.map(([t, u, l]) => { const id = ytId(u); return id
@@ -263,7 +304,7 @@ function sheetSession2(pre = [], edit = null, day = null) {
   openSheet(sheetHead(edit ? 'Modifier la séance' : 'Nouvelle séance', `data-a="session-save2" data-id="${edit ? edit.id : ''}">${edit ? 'Enregistrer' : 'Ajouter'}`, 'Annuler')
     + `<div class="group plain"><div class="field col" style="padding-top:12px;padding-bottom:12px"><div class="seg" id="ss-type" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr)">${SESSION_TYPES.map((t) => `<button type="button" data-v="${t}" class="${t === s.type ? 'on' : ''}">${t}</button>`).join('')}</div></div></div>
      <div class="group plain mt"><div class="field"><label>Date</label><input type="date" id="ss-date" value="${s.date}"></div>
-       <div class="field"><label>Durée</label><select id="ss-dur">${[...new Set([15, 30, 45, 60, 90, 120, 180, 240, +s.duration])].sort((a, b) => a - b).map((v) => `<option value="${v}" ${v === +s.duration ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
+       <div class="field"><label>Durée</label><div class="dur-step"><button type="button" data-a="dur" data-d="-5" aria-label="Moins 5 minutes">−</button><b id="ss-dur-t">${hTxt(+s.duration || 60)}</b><button type="button" data-a="dur" data-d="5" aria-label="Plus 5 minutes">+</button></div><input type="hidden" id="ss-dur" value="${+s.duration || 60}"></div></div>
      ${choices.length ? `<div class="gh">Exercices travaillés</div><div class="ex-pick" id="ss-drills">${choices.map((b) => `<button type="button" class="pick ${pre.includes(b.id) ? 'on' : ''}" data-id="${esc(b.id)}">${thumbTag(b)}<span>${esc((b.title || b.snippet || b.theme).slice(0, 40))}</span></button>`).join('')}</div>` : ''}
      <div class="gh">Ressenti</div><div class="group plain"><div class="days" id="ss-feel">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-v="${v}" class="${v === (+s.feeling || 3) ? 'on' : ''}" style="font-size:22px;width:52px;height:52px">${FEEL[v]}</button>`).join('')}</div></div>
      <div class="gh">Mes sensations</div><div class="group plain"><div class="field col"><textarea id="ss-notes" placeholder="Ce que j'ai travaillé, ce que j'ai ressenti, ce qui marche…">${esc(s.notes || '')}</textarea></div></div>
@@ -288,6 +329,7 @@ Object.assign(A, {
     save(); render(); sheetProgMonth(m);
   },
   wk: (b) => { E.wk = Math.min(0, (E.wk || 0) + +b.dataset.d); go('train'); },
+  dur: (b) => { const i = $('#ss-dur'), v = Math.min(480, Math.max(5, Math.round((+i.value + +b.dataset.d) / 5) * 5)); i.value = v; $('#ss-dur-t').textContent = hTxt(v); },
   'stats-month': (b) => { E.month = b.dataset.m; E.seg = 'stats'; go('train'); },
   't-theme': (b) => { E.theme = b.dataset.v; render(); },
   'ex-open': (b) => sheetExercise(b.dataset.id),
@@ -322,6 +364,11 @@ Object.assign(A, {
     if (u == null) return; if (u.trim() && !ytListId(u)) return toast('Ce lien n\'est pas une playlist (il manque « list= »)');
     db.settings.ytList = u.trim(); save(); render(); toast(u.trim() ? 'Playlist ajoutée' : 'Playlist retirée');
   },
+  'pt-start': (b) => ptStart(b.dataset.id),
+  'pt-seq': () => { PT.t0 = Date.now(); ptStart(PROGRAMME[0].id, true); },
+  'pt-pause': () => { PT.run = !PT.run; ptPaint(); },
+  'pt-next': () => { PT.left = 1; PT.run = true; ptTick(); },
+  'pt-stop': () => { const seq = PT.seq, done = PT.t0 && Date.now() - PT.t0 > 4 * 60e3; ptStop(); if (seq && done && confirm('Enregistrer cette séance dans le journal ?')) ptSaveSession(); },
   'prog-done': (b) => { const l = ((db.progLog ||= {})[isoDay()] ||= []), k = l.indexOf(b.dataset.id); if (k >= 0) l.splice(k, 1); else l.push(b.dataset.id); save(); render(); },
 });
 document.addEventListener('input', (e) => { if (e.target.id === 't-q') { E.q = e.target.value; const g = $('.ex-grid'); if (g) { const pos = e.target.selectionStart; render(); const i = $('#t-q'); i.focus(); i.setSelectionRange(pos, pos); } } });

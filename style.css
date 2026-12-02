@@ -859,3 +859,17 @@ body { background: var(--bg); color: var(--ink); }
 .h-check.on .cb { background: var(--ink2); } .h-check.on .cb::after { color: #fffdf7; }
 .h14 button.full { background: var(--ink2); } .h14 button.part { background: var(--yellow); }
 .ring circle[stroke="var(--gold)"] { stroke: var(--ink2); }
+
+/* Tranches de 5 minutes */
+.dur-step { display: flex; align-items: center; gap: 12px; }
+.dur-step button { width: 38px; height: 38px; border-radius: 50%; border: var(--b); background: var(--card); color: var(--ink); font-size: 22px; font-weight: 800; line-height: 1; box-shadow: 2px 2px 0 var(--ink); }
+.dur-step b { min-width: 64px; text-align: center; font-size: 17px; font-variant-numeric: tabular-nums; }
+.prog-top .pill { margin-left: auto; flex: none; }
+.pt-go { display: block; width: 100%; margin-top: 12px; padding: 10px; border: var(--b); background: var(--card); color: var(--ink); font-weight: 800; text-transform: uppercase; letter-spacing: .05em; font-size: 13px; border-radius: 10px; box-shadow: 3px 3px 0 var(--ink); }
+.pt { margin-top: 12px; padding: 14px; background: var(--ink); color: #fffdf7; border-radius: 12px; }
+.pt-top { display: flex; justify-content: space-between; align-items: baseline; } .pt-top span { font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--sand); }
+.pt-top b { font-family: "Archivo Black", sans-serif; font-weight: 400; font-size: 40px; font-variant-numeric: tabular-nums; }
+.pt-bar { height: 12px; border: 2px solid var(--sand); margin: 8px 0 12px; } .pt-bar i { display: block; height: 100%; background: var(--yellow); transition: width 1s linear; }
+.pt-btns { display: flex; gap: 8px; } .pt-btns button { flex: 1; padding: 9px; border: 2px solid var(--sand); background: none; color: #fffdf7; font-weight: 800; border-radius: 8px; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
+.pt-seq { display: grid; gap: 12px; margin-top: 14px; padding: 16px; background: var(--yellow); border: var(--b); box-shadow: var(--hard-s); }
+.pt-seq b { display: block; font-family: "Archivo Black", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 17px; } .pt-seq span { font-family: var(--read); font-size: 15px; }
