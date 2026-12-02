@@ -619,18 +619,34 @@ const SEASON_TILES = {
   rounds: ['Parties', (z, c) => c.rounds + (+z.extraRounds || 0)],
   train: ['Entraînement 30 jours', (z, c) => c.train],
   sessions: ['Séances 30 jours', (z, c) => c.sessions],
+  days: ['Jours d\'entraînement (saison)', (z, c) => c.sDays],
+  routines: ['Routines Harada (saison)', (z, c) => c.sRout],
   putts: ['Putts par trou', (z, c) => c.putts],
   avg: ['Score moyen', (z, c) => c.avg],
   club: ['Mon club', (z) => z.club || '—'],
 };
-const season = () => (db.season ||= { tiles: ['index', 'best', 'rounds'] });
+const season = () => { const z = (db.season ||= { tiles: ['index', 'goal', 'best'] }); z.start ||= '2026-09-01'; return z; };
+const seasonLabel = (z) => { const y = +z.start.slice(0, 4); return `Saison ${y}-${y + 1}`; };
 function seasonCalc() {
   const full = db.rounds.filter((x) => x.complete && x.holes.length === 18), month = isoDay().slice(0, 7);
   const since = isoDay(new Date(Date.now() - 29 * 864e5)), ms = db.sessions.filter((s) => s.date >= since), ph = db.rounds.flatMap(played);
-  return { best: full.length ? Math.min(...full.map(rStrokes)) : null, rounds: db.rounds.length, sessions: ms.length,
+  const z = season(), ss = db.sessions.filter((s) => s.date >= z.start), sMin = sum(ss, (s) => +s.duration || 0) + (+z.extraHours || 0) * 60;
+  const hd = (db.harada && db.harada.days) || {}, hDays = Object.entries(hd).filter(([d]) => d >= z.start);
+  return { sMin, sSessions: ss.length + (+z.extraSessions || 0), sDays: new Set(ss.map((s) => s.date)).size, sRout: sum(hDays, ([, v]) => v.r.length),
+    sRounds: db.rounds.filter((r) => r.date >= z.start).length + (+z.extraRounds || 0),
+    best: full.length ? Math.min(...full.map(rStrokes)) : null, rounds: db.rounds.length, sessions: ms.length,
     train: (sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h',
     putts: ph.length ? (sum(ph, (h) => h.putts) / ph.length).toFixed(1).replace('.', ',') : '—',
     avg: full.length ? Math.round(sum(full, rStrokes) / full.length) : '—' };
+}
+function seasonHero() {
+  const z = season(), c = seasonCalc(), hrs = c.sMin / 60, end = db.harada?.deadline || `${+z.start.slice(0, 4) + 1}-08-31`;
+  const pct = Math.min(100, Math.max(0, ((Date.now() - new Date(z.start)) / (new Date(end) - new Date(z.start))) * 100));
+  const idx = z.index != null && z.index !== '' && z.goal != null && z.goal !== '';
+  return `<button class="sz-hero" data-a="season"><div class="sz-top"><span>${seasonLabel(z)}</span><em>depuis le ${fmtDay(z.start, { day: 'numeric', month: 'long' }).replace(/^1 /, '1er ')}</em></div>
+    <div class="sz-big">${hrs >= 10 ? Math.round(hrs) : hrs.toFixed(1).replace('.', ',').replace(',0', '')} h<small>d'entraînement</small></div>
+    <div class="sz-row"><div><b>${c.sSessions}</b><span>Séances</span></div><div><b>${c.sDays}</b><span>Jours</span></div><div><b>${c.sRounds}</b><span>Parties</span></div><div><b>${c.sRout}</b><span>Routines</span></div></div>
+    ${idx ? `<div class="sz-idx"><span>Index <b>${String(z.index).replace('.', ',')}</b></span><span class="sz-bar"><i style="width:${pct}%"></i></span><span>Objectif <b>${String(z.goal).replace('.', ',')}</b></span></div>` : ''}</button>`;
 }
 function seasonTiles() {
   const z = season(), c = seasonCalc(), keys = (z.tiles || []).filter((k) => SEASON_TILES[k]);
@@ -642,7 +658,10 @@ function sheetSeason() {
   openSheet(sheetHead('Ma saison', 'data-a="season-save">OK', 'Annuler')
     + `<div class="gh">Mes chiffres</div><div class="group plain">
         ${num('se-index', 'Mon index', z.index, '0.1', 'ex. 18,4')}${num('se-goal', 'Objectif d\'index', z.goal, '0.1', 'ex. 15')}
-        ${num('se-best', 'Meilleur score (18 trous)', z.best, '1', 'ex. 88')}${num('se-extra', 'Parties hors application', z.extraRounds, '1', '0')}
+        ${num('se-best', 'Meilleur score (18 trous)', z.best, '1', 'ex. 88')}</div>
+     <div class="gh">Ma saison</div><div class="group plain">
+        <div class="field"><label for="se-start">Début de la saison</label><input type="date" id="se-start" value="${z.start}"></div>
+        ${num('se-xh', 'Heures d\'entraînement hors application', z.extraHours, '0.5', '0')}${num('se-xs', 'Séances hors application', z.extraSessions, '1', '0')}${num('se-extra', 'Parties hors application', z.extraRounds, '1', '0')}
         <div class="field"><label for="se-club">Mon club</label><input id="se-club" value="${esc(z.club || '')}" placeholder="ex. Montgriffon" style="max-width:170px"></div></div>
      <div class="gh">Affichées sur l'accueil (dans l'ordre)</div><div class="group plain" id="se-tiles">
        ${Object.entries(SEASON_TILES).map(([k, [l]]) => `<div class="field"><label for="se-t-${k}">${l}</label><span class="switch"><input type="checkbox" id="se-t-${k}" data-k="${k}" ${(z.tiles || []).includes(k) ? 'checked' : ''}><span></span></span></div>`).join('')}</div>
@@ -662,7 +681,7 @@ function vToday() {
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
     + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
-    + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonTiles();
+    + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }
 function roundRow(x) {
   const d = rDiff(x);
@@ -1013,7 +1032,7 @@ const A = {
   season: sheetSeason,
   'season-save': () => {
     const z = season(), v = (id) => { const x = $(id).value.trim().replace(',', '.'); return x === '' ? null : +x; };
-    z.index = v('#se-index'); z.goal = v('#se-goal'); z.best = v('#se-best'); z.extraRounds = v('#se-extra'); z.club = $('#se-club').value.trim();
+    z.index = v('#se-index'); z.goal = v('#se-goal'); z.best = v('#se-best'); z.extraRounds = v('#se-extra'); z.extraHours = v('#se-xh'); z.extraSessions = v('#se-xs'); z.start = $('#se-start').value || z.start; z.club = $('#se-club').value.trim();
     const was = z.tiles || [], on = $$('#se-tiles input:checked').map((x) => x.dataset.k);
     z.tiles = [...was.filter((k) => on.includes(k)), ...on.filter((k) => !was.includes(k))];
     save(); closeSheet(); render(); toast('Ma saison mise à jour');
