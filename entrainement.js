@@ -83,14 +83,14 @@ function weekHTML() {
   const hd = typeof H === 'function' ? H() : null, ses = db.sessions.filter((s) => s.date >= days[0] && s.date <= days[6]);
   const pills = days.map((d, i) => { const ss = ses.filter((s) => s.date === d), rt = hd && (hd.days[d]?.r.length || 0) >= hd.routines.length && hd.routines.length;
     const dots = ss.map((s) => `<span class="wk-dot" style="background:${SESSION_COLORS[s.type] || 'var(--red)'}">✓</span>`).join('') || (planned[d] && d >= isoDay() ? '<span class="wk-dot plan">○</span>' : '');
-    return `<button class="${d === isoDay() ? 'today' : ''}" data-a="st-day" data-d="${d}"><small>${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i]}</small><b>${+d.slice(8)}</b>${dots}${rt ? '<span class="wk-dot rt"></span>' : ''}</button>`; }).join('');
-  const min = sum(ses, (s) => +s.duration || 0), goalMin = 150 + (wp.we ? 120 : 0), nPlan = 2 + (wp.we ? 1 : 0);
+    return `<button class="${d === isoDay() ? 'today' : ''}" data-a="st-day" data-d="${d}"><small>${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i]}</small><b>${+d.slice(8)}</b>${dots}${(db.progLog || {})[d]?.length ? `<span class="wk-dot pg">${db.progLog[d].length}</span>` : ''}${rt ? '<span class="wk-dot rt"></span>' : ''}</button>`; }).join('');
+  const progMin = days.filter((d) => !ses.some((s) => s.date === d)).reduce((n, d) => n + ((db.progLog || {})[d]?.length || 0) * 5, 0), min = sum(ses, (s) => +s.duration || 0) + progMin, goalMin = 150 + (wp.we ? 120 : 0), nPlan = 2 + (wp.we ? 1 : 0);
   const pw = typeof planWeek === 'function' ? Math.floor(dayN(PLAN_START, days[0]) / 7) + 1 : 0;
   const idea = typeof HOME_IDEAS !== 'undefined' ? HOME_IDEAS[((pw % HOME_IDEAS.length) + HOME_IDEAS.length) % HOME_IDEAS.length] : null;
   const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
   return `<div class="wk-nav"><button data-a="wk" data-d="-1" aria-label="Semaine précédente">‹</button><div><b>${pw > 0 ? 'Semaine ' + pw : 'Semaine'}</b><span>${esc(wp.text || '')} · ${fd(days[0])} au ${fd(days[6])}</span></div><button data-a="wk" data-d="1" ${off >= 0 ? 'disabled' : ''} aria-label="Semaine suivante">›</button></div>
     <div class="wk-card"><div class="wk-head"><b>Ma semaine</b><span>du ${fmtDay(days[0])} au ${fmtDay(days[6])}</span></div><div class="wk-days">${pills}</div>
-      <div class="wk-leg"><span><i style="background:var(--green)"></i>Séance faite</span><span><i style="background:var(--yellow)"></i>Routines faites</span><span><i class="d"></i>Prévue</span></div>
+      <div class="wk-leg"><span><i style="background:var(--green)"></i>Séance faite</span><span><i style="background:var(--sand)"></i>Exercices du programme</span><span><i style="background:var(--yellow)"></i>Routines faites</span><span><i class="d"></i>Prévue</span></div>
       <p class="foot" style="margin:8px 4px 0">Touchez un jour pour ajouter ou corriger une séance.</p></div>
     <div class="wk-sum"><div class="big"><b>${hTxt(min)}</b><span>d'entraînement sur ${hTxt(goalMin)} prévues</span></div>
       <div class="k">${ses.length} séance${ses.length > 1 ? 's' : ''} faite${ses.length > 1 ? 's' : ''} sur ${nPlan}</div><div class="wk-bar"><i style="width:${Math.min(100, (min / goalMin) * 100)}%"></i></div>

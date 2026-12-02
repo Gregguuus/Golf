@@ -117,7 +117,6 @@ a.row { text-decoration: none; }
 .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--fill); border-radius: 10px; padding: 2px; gap: 2px; }
 .seg button { border: 0; background: none; padding: 7px 4px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--text); }
 .seg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.14); font-weight: 600; }
-@media (prefers-color-scheme: dark) { .seg button.on { background: #636366; } }
 .days { display: flex; gap: 6px; justify-content: space-between; padding: 12px 16px; }
 .days button { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--fill); font-weight: 600; font-size: 15px; }
 .days button.on { background: var(--accent); color: #fff; }
@@ -197,7 +196,7 @@ table.sc .mark { display: inline-grid; place-items: center; width: 24px; height:
 .sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.35); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 30; }
 .sheet-backdrop.on { opacity: 1; pointer-events: auto; }
 .sheet:not(.on) { visibility: hidden; transition: transform .32s cubic-bezier(.2,.8,.2,1), visibility 0s .32s; }
-@media (prefers-color-scheme: dark) { .sheet-backdrop { background: rgba(0,0,0,.6); } .sheet { background: #1c1c1e; } .sheet .group, .sheet .card, .sheet table.sc, .sheet table.sc th:first-child { background: #2c2c2e; } .sheet .seg button.on { background: #636366; } .btn:not(.tinted):not(.gray):not(.danger):not(.insta) { color: #03190d; } .days button.on { color: #03190d; } }
+/* (anciens réglages du mode sombre retirés : l'appli reste claire) */
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-width: 640px; margin: 0 auto; max-height: 92vh; overflow-y: auto; overscroll-behavior: contain;
   background: var(--bg); border-radius: 14px 14px 0 0; padding: 8px 16px calc(24px + env(safe-area-inset-bottom));
   transform: translateY(105%); transition: transform .32s cubic-bezier(.2,.8,.2,1); }
@@ -609,7 +608,7 @@ body.playing .tabbar { display: none; }
 }
 @media (prefers-color-scheme: dark) {
   :root { --bg: #f7f6f0; --card: #fff; --card2: #f1f0e8; --text: var(--ink); --text2: #55534d; --text3: #9a978e; --sep: var(--ink); --fill: #ecebe3; --fill2: #dddbd0;
-    --accent: var(--ink); --accent-soft: #f5ef9a; --gold: var(--ink); --ink: var(--ink); --bar: #fff; --shadow: none; --red: #e8453c; --blue: #2f6fe0; }
+    --accent: var(--ink); --accent-soft: #f5ef9a; --gold: var(--ink); --bar: #fff; --shadow: none; --red: #e8453c; --blue: #2f6fe0; }
   .seg button.on { background: var(--yellow); }
 }
 body { font-family: "Archivo", -apple-system, BlinkMacSystemFont, sans-serif; letter-spacing: 0; background: var(--bg); color: var(--text); }
@@ -873,3 +872,4 @@ body { background: var(--bg); color: var(--ink); }
 .pt-btns { display: flex; gap: 8px; } .pt-btns button { flex: 1; padding: 9px; border: 2px solid var(--sand); background: none; color: #fffdf7; font-weight: 800; border-radius: 8px; text-transform: uppercase; font-size: 12px; letter-spacing: .05em; }
 .pt-seq { display: grid; gap: 12px; margin-top: 14px; padding: 16px; background: var(--yellow); border: var(--b); box-shadow: var(--hard-s); }
 .pt-seq b { display: block; font-family: "Archivo Black", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 17px; } .pt-seq span { font-family: var(--read); font-size: 15px; }
+.wk-dot.pg { background: var(--sand); color: var(--ink); font-weight: 800; font-size: 11px; }
