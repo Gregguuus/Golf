@@ -116,12 +116,12 @@ function planWeek() { const h = H(); return { n: Math.max(1, Math.floor(dayN(PLA
 function phases() {
   const dl = H().deadline;
   return [
-    { k: 'bases', n: 'Les bases', d: 'Bâtir le contact : centrage, frappe de balle, wedges et putts longs', from: PLAN_START, to: '2027-02-28', fill: '#d9d8d2', ln: '#77756d' },
-    { k: 'jeu', n: 'Le jeu complet', d: 'Le driver à 80 %, premières cartes, jouer le parcours, fers longs, vitesse', from: '2027-03-01', to: '2027-06-30', fill: '#f0e64b', ln: '#a39b17' },
+    { k: 'bases', n: 'Les bases', d: 'Bâtir le contact : centrage, frappe de balle, wedges et putts longs', from: PLAN_START, to: '2027-02-28', fill: '#e6d8b5', ln: '#a88d5c' },
+    { k: 'jeu', n: 'Le jeu complet', d: 'Le driver à 80 %, premières cartes, jouer le parcours, fers longs, vitesse', from: '2027-03-01', to: '2027-06-30', fill: '#cfe3a6', ln: '#5f8f3a' },
     { k: 'jalon', n: 'Jalon', d: 'Première carte de 18 trous depuis 25 ans : votre vrai point de départ', at: '2027-04-15', tag: 'Avril' },
-    { k: 'press', n: 'Sous pression', d: 'Compétitions, jeux sous pression, puis affûtage avant le jour J', from: '2027-07-01', to: plusDays(dl, -1), fill: '#dff0e4', ln: '#2f8f5b' },
+    { k: 'press', n: 'Sous pression', d: 'Compétitions, jeux sous pression, puis affûtage avant le jour J', from: '2027-07-01', to: plusDays(dl, -1), fill: '#9fc8a8', ln: '#1f5c3e' },
     { k: 'obj', n: 'Jour J', d: H().goal, at: dl, tag: 'J' },
-    { k: 'apres', n: 'Après', d: 'Fêter, puis fixer le prochain objectif', from: plusDays(dl, 1), to: plusDays(dl, 7), fill: '#f6dcd8', ln: '#e8453c' },
+    { k: 'apres', n: 'Après', d: 'Fêter, puis fixer le prochain objectif', from: plusDays(dl, 1), to: plusDays(dl, 7), fill: '#f3ddd6', ln: '#c8402f' },
   ];
 }
 function phasesHTML() {
@@ -130,22 +130,22 @@ function phasesHTML() {
   let defs = '', segs = '', labels = '';
   bars.forEach((p, i) => {
     const a = x(p.from), b = p.k === 'apres' ? X0 + W : x(plusDays(p.to, 1));
-    defs += `<pattern id="hp${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="${p.ln}" stroke-width="2"/></pattern>`;
-    segs += `<polygon points="${a},${Y} ${a + dx},${Y - dy} ${b + dx},${Y - dy} ${b},${Y}" fill="${p.fill}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>`
-      + `<rect x="${a}" y="${Y}" width="${b - a}" height="${Hh}" fill="url(#hp${i})" stroke="#111" stroke-width="2.5"/>`;
-    if (p.k === 'apres') segs += `<polygon points="${b},${Y} ${b + dx},${Y - dy} ${b + dx},${Y + Hh - dy} ${b},${Y + Hh}" fill="url(#hp${i})" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>`;
+    defs += `<pattern id="hp${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fffdf7"/><line x1="0" y1="0" x2="0" y2="7" stroke="${p.ln}" stroke-width="2"/></pattern>`;
+    segs += `<polygon points="${a},${Y} ${a + dx},${Y - dy} ${b + dx},${Y - dy} ${b},${Y}" fill="${p.fill}" stroke="#143a28" stroke-width="2.5" stroke-linejoin="round"/>`
+      + `<rect x="${a}" y="${Y}" width="${b - a}" height="${Hh}" fill="url(#hp${i})" stroke="#143a28" stroke-width="2.5"/>`;
+    if (p.k === 'apres') segs += `<polygon points="${b},${Y} ${b + dx},${Y - dy} ${b + dx},${Y + Hh - dy} ${b},${Y + Hh}" fill="url(#hp${i})" stroke="#143a28" stroke-width="2.5" stroke-linejoin="round"/>`;
     const mid = (a + b) / 2, up = i === 0;
-    labels += up ? `<path d="M${mid - 30} 22 Q ${mid} 28 ${mid + 4} ${Y + 18}" fill="none" stroke="#111" stroke-width="1.6"/><text x="${mid - 34}" y="16" text-anchor="middle" class="phl">${p.n}</text>`
-      : `<path d="M${mid} ${Y + Hh - 8} Q ${mid - 4} ${Y + Hh + 14} ${mid} ${Y + Hh + (i % 2 ? 26 : 46)}" fill="none" stroke="#111" stroke-width="1.6"/><text x="${Math.min(mid, X0 + W - 10)}" y="${Y + Hh + (i % 2 ? 40 : 60)}" text-anchor="middle" class="phl">${p.n}</text>`;
+    labels += up ? `<path d="M${mid - 30} 22 Q ${mid} 28 ${mid + 4} ${Y + 18}" fill="none" stroke="#143a28" stroke-width="1.6"/><text x="${mid - 34}" y="16" text-anchor="middle" class="phl">${p.n}</text>`
+      : `<path d="M${mid} ${Y + Hh - 8} Q ${mid - 4} ${Y + Hh + 14} ${mid} ${Y + Hh + (i % 2 ? 26 : 46)}" fill="none" stroke="#143a28" stroke-width="1.6"/><text x="${Math.min(mid, X0 + W - 10)}" y="${Y + Hh + (i % 2 ? 40 : 60)}" text-anchor="middle" class="phl">${p.n}</text>`;
   });
   const j = ph.find((p) => p.k === 'jalon'), jx = x(j.at) + dx * .5, o = ph.find((p) => p.k === 'obj'), ox = x(o.at) + dx;
-  const flag = `<line x1="${jx}" y1="${Y - dy / 2 + 14}" x2="${jx}" y2="${Y - dy - 20}" stroke="#111" stroke-width="2.5"/><path d="M${jx} ${Y - dy - 20} l18 5 l-18 5z" fill="#e8453c" stroke="#111" stroke-width="2"/><path d="M${jx - 6} ${Y - dy - 26} q -6 -10 2 -18" fill="none" stroke="#111" stroke-width="1.6"/><text x="${jx}" y="12" text-anchor="middle" class="phl">Jalon</text>`;
-  const obj = `<line x1="${ox}" y1="${Y - dy / 2}" x2="${ox}" y2="4" stroke="#111" stroke-width="2.5"/><rect x="${Math.min(ox - 30, X0 + W + dx + 14 - 60)}" y="-14" width="60" height="22" fill="#e8453c" stroke="#111" stroke-width="2.5"/><text x="${Math.min(ox, X0 + W + dx + 14 - 30)}" y="2" text-anchor="middle" class="phl w">Jour J</text>`;
-  const tx = x(isoDay()), here = `<path d="M${tx} ${Y + Hh + 4} l-7 11 h14z" fill="#111"/><text x="${tx}" y="${Y + Hh + 28}" text-anchor="middle" class="phl s">Vous</text>`;
-  const svg = `<svg viewBox="0 -18 ${X0 + W + dx + 16} ${Y + Hh + 84}"><defs>${defs}</defs><style>.phl{font:800 12px Archivo,sans-serif;fill:#111}.phl.w{fill:#fff}.phl.s{font-size:11px}</style>${segs}${flag}${obj}${here}${labels}</svg>`;
+  const flag = `<line x1="${jx}" y1="${Y - dy / 2 + 14}" x2="${jx}" y2="${Y - dy - 20}" stroke="#143a28" stroke-width="2.5"/><path d="M${jx} ${Y - dy - 20} l18 5 l-18 5z" fill="#c8402f" stroke="#143a28" stroke-width="2"/><path d="M${jx - 6} ${Y - dy - 26} q -6 -10 2 -18" fill="none" stroke="#143a28" stroke-width="1.6"/><text x="${jx}" y="12" text-anchor="middle" class="phl">Jalon</text>`;
+  const obj = `<line x1="${ox}" y1="${Y - dy / 2}" x2="${ox}" y2="4" stroke="#143a28" stroke-width="2.5"/><rect x="${Math.min(ox - 30, X0 + W + dx + 14 - 60)}" y="-14" width="60" height="22" fill="#c8402f" stroke="#143a28" stroke-width="2.5"/><text x="${Math.min(ox, X0 + W + dx + 14 - 30)}" y="2" text-anchor="middle" class="phl w">Jour J</text>`;
+  const tx = x(isoDay()), here = `<path d="M${tx} ${Y + Hh + 4} l-7 11 h14z" fill="#143a28"/><text x="${tx}" y="${Y + Hh + 28}" text-anchor="middle" class="phl s">Vous</text>`;
+  const svg = `<svg viewBox="0 -18 ${X0 + W + dx + 16} ${Y + Hh + 84}"><defs>${defs}</defs><style>.phl{font:800 12px Archivo,sans-serif;fill:#143a28}.phl.w{fill:#fff}.phl.s{font-size:11px}</style>${segs}${flag}${obj}${here}${labels}</svg>`;
   const wk = (p) => { const n = Math.round((dayN(p.from, p.to) + 1) / 7); return n >= 1 ? `${n} semaine${n > 1 ? 's' : ''}` : `${dayN(p.from, p.to) + 1} jours`; };
   const today = isoDay();
-  const rows = ph.map((p) => `<div class="ph-row ${p.from && today >= p.from && today <= p.to ? 'now' : ''}"><span class="ph-sw" style="background:${p.fill || '#e8453c'}"></span><div><div class="ph-n">${esc(p.n)}</div>
+  const rows = ph.map((p) => `<div class="ph-row ${p.from && today >= p.from && today <= p.to ? 'now' : ''}"><span class="ph-sw" style="background:${p.fill || '#c8402f'}"></span><div><div class="ph-n">${esc(p.n)}</div>
       <div class="ph-d">${p.from ? `du ${dmy(p.from)} au ${dmy(p.to, { weekday: 'long', day: 'numeric', month: 'numeric', year: '2-digit' }).replace(/\/\d{2}$/, '')} · ` : p.k === 'jalon' ? 'en avril · ' : `${dmy(p.at, { weekday: 'long', day: 'numeric', month: 'numeric' })} · `}${esc(p.d)}</div></div><span class="ph-w">${p.from ? wk(p) : p.tag}</span></div>`).join('');
   return `<div class="ph"><h3>Les phases de mon plan</h3>${svg}<div class="ph-list">${rows}</div></div>`;
 }
