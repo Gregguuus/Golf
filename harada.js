@@ -3,7 +3,7 @@
 'use strict';
 
 const HARADA_DEFAULT = () => ({
-  v: 3,
+  v: 4,
   goal: 'Index 10 le 23 août 2027', deadline: '2027-08-23',
   why: 'Retrouver mon vrai niveau : j\'ai déjà été à 12. Rendre ma première carte de 18 trous depuis 25 ans, puis passer sous 10.',
   pillars: [
@@ -16,16 +16,20 @@ const HARADA_DEFAULT = () => ({
     ['Physique', ['MaxiCross de Bouffémont le 31 janvier', 'Reprendre la course à pied régulièrement', '10 min de mobilité, 3 fois par semaine', 'Gainage 3 fois par semaine', 'Marcher le parcours', 'Étirements après chaque partie', 'Bien dormir la veille de jouer', 'Boire tous les 3 trous']],
     ['Organisation', ['Caler mes séances sur ma rotation de travail', 'Lundis libres : Séance 1 au practice', 'Week-ends libres : parcours ou compétition', 'Choisir le dimanche mes vidéos « À travailler »', 'Noter chaque séance dans le journal, avec les vidéos', 'Faire le test du mois et le noter', 'Préparer mes questions pour chaque cours', 'Fêter chaque baisse d\'index']],
   ].map(([name, actions]) => ({ name, actions: actions.map((t) => ({ t, done: false })) })),
-  routines: ['Relire mon objectif et mon pourquoi', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Regarder une vidéo de mes exercices « À travailler »', 'Écrire 2 lignes dans mon journal'],
+  routines: ['Relire mon objectif et mon pourquoi (1 min)', 'Putting sur le tapis : 10 putts vers un pied de chaise (5 min)', 'Swing au ralenti devant un miroir ou une vitre (3 min)', '5 min de mobilité ou de gainage', 'Écrire 2 lignes dans mon journal'],
   days: {}, // 'AAAA-MM-JJ' : { r: [index des routines faites], note: '' }
 });
 const HARADA_FIX = [["Dosage : 10 balles à 10 m dans un cercle de 1 m", "Dosage : 10 balles à 10 m dans un cercle de 1 m (distance prise avec la Visée)"], ["Noter mes putts à chaque trou", "Noter mes putts à chaque trou dans la carte de score"], ["La moitié de chaque séance au petit jeu", "La moitié de ma séance de la semaine au petit jeu"], ["Connaître mes distances de pitch : 30, 40, 50 m", "Approches : faire rouler 10 balles jusqu'au trou"], ["Calibrer mes approches avec Mesure", "Avant chaque approche : la distance au drapeau avec Mesure"], ["Filmer mon swing au ralenti une fois par mois", "Filmer mon swing en ralenti 240 i/s une fois par mois"], ["Un cours avec un pro chaque mois", "Un cours avec un pro tous les deux mois"], ["Préparer mon plan de jeu sur le plan GPS", "Préparer ma partie à Montgriffon sur le plan GPS"], ["Choisir le club selon la vraie distance", "Viser avec le point de visée du plan GPS, jamais au hasard"], ["Connaître mes distances réelles", "Repérer l'eau et les bunkers sur le plan avant chaque départ"], ["Remplir mon journal après chaque séance", "Noter chaque séance dans le journal, avec les vidéos travaillées"], ["Planifier ma semaine de golf le dimanche", "Choisir le dimanche mes vidéos « À travailler » de la semaine"]];
 function migrateHarada(h) {
+  if (h.v === 3) { // routines faisables sans matériel ni place, avec les idées « À la maison »
+    if (JSON.stringify(h.routines) === JSON.stringify(['Relire mon objectif et mon pourquoi', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Regarder une vidéo de mes exercices « À travailler »', 'Écrire 2 lignes dans mon journal'])) h.routines = HARADA_DEFAULT().routines;
+    h.v = 4; save(); return h;
+  }
   if ((h.v || 1) < 3) {
     const nu = HARADA_DEFAULT(), done = new Set(h.pillars.flatMap((p) => p.actions.filter((a) => a.done).map((a) => a.t)));
     nu.pillars.forEach((p) => p.actions.forEach((a) => { if (done.has(a.t)) a.done = true; }));
     if (/^Baisser mon index/.test(h.goal)) { h.goal = nu.goal; h.deadline = nu.deadline; h.why = nu.why; }
-    h.pillars = nu.pillars; h.routines = h.routines?.length ? h.routines : nu.routines; h.v = 3;
+    h.pillars = nu.pillars; h.routines = h.routines?.length ? h.routines : nu.routines; h.v = 3; migrateHarada(h);
     const z = (db.season ||= { tiles: ['index', 'goal', 'best'] });
     if (z.index == null || z.index === '') z.index = 33;
     if (z.goal == null || z.goal === '') z.goal = 10;
@@ -39,6 +43,48 @@ function migrateHarada(h) {
   if (JSON.stringify(h.routines) === JSON.stringify(['Relire mon objectif', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Visualiser un trou de mon parcours', 'Écrire 2 lignes dans mon journal'])) h.routines = ['Relire mon objectif et mon pourquoi', '5 min de putting à la maison', '5 min de mobilité ou de gainage', 'Regarder une vidéo de mes exercices « À travailler »', 'Écrire 2 lignes dans mon journal'];
   h.v = 2; save(); return h;
 }
+/* Idées pour s'entraîner à la maison, sans filet ni balle qui vole */
+const HOME_IDEAS = [
+  { ic: '⛳', t: 'Putting sur le tapis', min: 5, mat: 'Un putter, 3 balles, un pied de chaise ou un verre couché',
+    faire: ['Visez le pied d\'une chaise ou un verre couché, à 1 m.', 'Mettez 10 putts d\'affilée. Raté = on recommence à 0.', 'Puis reculez à 2 m, et à 3 m pour le dosage.'],
+    plus: 'Posez deux livres de chaque côté de la balle, juste plus larges que le putter : vous apprenez à frapper droit.',
+    video: ['Putting : améliorez votre feeling à la maison', 'https://www.youtube.com/watch?v=Ci7n23lav_w', 'FR'], src: ['MyGolfSpy', 'https://mygolfspy.com/news-opinion/5-golf-drills-you-can-do-at-home-no-simulator-required/'] },
+  { ic: '🪞', t: 'Swing au ralenti devant un miroir', min: 3, mat: 'Un miroir ou une baie vitrée le soir. Sans club, ou un club tenu court',
+    faire: ['Pieds joints, faites votre swing très lentement, 5 fois.', 'Arrêtez-vous en haut : les mains à hauteur d\'épaule, pas au-dessus de la tête.', 'Finissez face au miroir, poitrine face à la cible, 3 secondes.'],
+    plus: 'C\'est votre programme : pieds joints, tourner le buste, finir face à la cible.',
+    video: ['5 façons de s\'entraîner à la maison en hiver', 'https://www.youtube.com/watch?v=qP0ZShyXYi4', 'FR'], src: ['Golf Training Aids : l\'exercice du miroir', 'https://www.golftrainingaids.com/blogs/articles/best-golf-drills-to-practice-at-home'] },
+  { ic: '🧺', t: 'La serviette sous le bras', min: 3, mat: 'Une serviette',
+    faire: ['Coincez la serviette sous l\'aisselle gauche.', 'Faites 10 demi-swings à vide, sans club, mains jointes.', 'La serviette ne doit pas tomber : c\'est le buste qui tourne.'],
+    plus: 'Aucun risque de casser quoi que ce soit : pas de club, pas de balle.',
+    video: ['The Golf Towel Drill That Keeps You Connected', 'https://www.youtube.com/watch?v=PrVcYQPO1iE', 'EN'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
+  { ic: '🧍', t: 'La posture en 1 minute', min: 1, mat: 'Un manche à balai ou un club',
+    faire: ['Bâton posé en travers des hanches.', 'Poussez les fesses en arrière : le buste se penche, dos droit.', 'Laissez pendre les bras, genoux souples. Tenez 10 secondes, 5 fois.'],
+    plus: 'Corrige le dos arrondi vu sur votre vidéo.',
+    video: ['Golf Posture Drill', 'https://www.youtube.com/watch?v=Y9JBRv0OGj8', 'EN'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
+  { ic: '🪙', t: 'Chips sur une serviette', min: 5, mat: 'Un wedge, des balles en mousse (quelques euros), une serviette pliée au sol',
+    faire: ['Posez la serviette à 3 m sur le tapis ou dans le jardin.', 'Petits chips avec les balles en mousse : elles ne cassent rien.', 'Objectif : 7 sur 10 qui tombent sur la serviette.'],
+    plus: 'Seulement si vous avez un peu de place. Sinon, passez à l\'idée suivante.',
+    video: ['The coin drill for chipping', 'https://www.youtube.com/watch?v=pddp74L-m-M', 'EN'], src: ['High School Golf : exercices en intérieur', 'https://highschoolgolf.org/best-indoor-golf-drills/'] },
+  { ic: '💪', t: 'Mobilité et gainage', min: 5, mat: 'Rien',
+    faire: ['Gainage : 3 × 30 secondes sur les avant-bras.', 'Rotation : assis, bras croisés, tournez le buste à droite puis à gauche, 10 fois.', 'Fentes lentes : 10 par jambe.'],
+    plus: 'Un golfeur plus souple tourne mieux le buste.',
+    video: null, src: ['Beyond Golf Performance : 10 exercices en intérieur', 'https://www.beyondgolfperformance.com/blog/how-to-practice-golf-at-home-indoor-drills'] },
+  { ic: '🧠', t: 'Jouer un trou dans sa tête', min: 2, mat: 'Mon Golf',
+    faire: ['Ouvrez le plan GPS d\'un trou de Mont Griffon.', 'Choisissez votre cible, votre club, votre routine.', 'Imaginez le coup réussi, du départ au green.'],
+    plus: 'Prépare votre première carte de 18 trous.',
+    video: null, src: ['Fairway Finder : s\'entraîner à la maison', 'https://fairwayfinder.golf/practice-golf-at-home/'] },
+];
+function homeIdeasHTML() {
+  const vid = (v) => { if (!v) return ''; const id = (v[1].match(/v=([\w-]{11})/) || [])[1];
+    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2]}</span></button><div class="ytv-cap"><span>${esc(v[0])}</span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
+  return HOME_IDEAS.map((x) => `<details class="card pad home-i"><summary><span class="hi-ic">${x.ic}</span><span class="hi-t">${esc(x.t)}</span><span class="pill">${x.min} min</span></summary>
+    <div class="hi-mat"><b>Matériel :</b> ${esc(x.mat)}</div><ol class="prog-steps">${x.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+    <div class="hi-plus">${esc(x.plus)}</div>${vid(x.video)}<div class="hi-src">Source : <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></div></details>`).join('');
+}
+function sheetHome() {
+  openSheet(sheetHead('S\'entraîner à la maison') + `<p class="foot" style="margin:0 4px 12px">Pas de filet, pas de balle qui vole. 15 minutes suffisent : choisissez 2 ou 3 idées. Touchez une idée pour l'ouvrir.</p>` + homeIdeasHTML());
+}
+
 const MONTH_THEME = { 8: 'Le plan démarre en décembre', 9: 'Le plan démarre en décembre', 10: 'Le plan démarre en décembre : cours le 6', 11: 'Centrage et contact', 0: 'Frappe de balle', 1: 'Wedges et putts longs', 2: 'Driver à 80 % et premières cartes', 3: 'Jouer le parcours', 4: 'Fers longs et bunker', 5: 'Vitesse', 6: 'Sous pression', 7: 'Affûtage' };
 function cycleWeek(d = new Date()) { // rotation de travail sur 8 semaines, à partir du lundi 16 novembre 2026
   const w = Math.floor((d - new Date('2026-11-16T00:00:00')) / (7 * 864e5));
@@ -72,7 +118,8 @@ function haradaCard() {
       <div class="hx-txt"><div class="hx-title">${esc(h.goal)}</div>${z.index != null && z.index !== '' ? `<div class="hx-sub">Index actuel ${String(z.index).replace('.', ',')}${z.goal ? ` → objectif ${String(z.goal).replace('.', ',')}` : ''}</div>` : ''}${theme ? `<div class="hx-sub">Ce mois : <b>${esc(theme)}</b></div>` : ''}</div></div>
     <div class="hx-time"><i style="width:${pct}%"></i></div>
     <div class="hx-rt-h"><span>Mes routines du jour</span><b>${done}/${n}${st ? ` · 🔥 ${st} j` : ''}</b></div>
-    <div class="hx-rt">${h.routines.map((r, i) => `<button class="${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="ck">${today.r.includes(i) ? '✓' : ''}</span>${esc(r)}</button>`).join('')}</div></div>`;
+    <div class="hx-rt">${h.routines.map((r, i) => `<button class="${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="ck">${today.r.includes(i) ? '✓' : ''}</span>${esc(r)}</button>`).join('')}</div>
+    <button class="hx-home" data-a="h-home">💡 Comment faire à la maison ? ${I.chev}</button></div>`;
 }
 
 /* Écran principal */
@@ -91,9 +138,10 @@ function vHarada() {
       ${MONTH_THEME[new Date().getMonth()] ? `<div class="wk-theme">Thème du mois : <b>${MONTH_THEME[new Date().getMonth()]}</b></div>` : ''}
       <ul><li><b>Séance 1 · 1 h 30</b> au practice${weekPlan().mon ? ' (lundi)' : ''} : 10 min pieds joints au wedge, 40 min sur le thème du mois, 20 min de parcours imaginé, 10 min de meilleure sensation, 10 min de notes</li>
       <li><b>Séance 2 · 1 h</b> : putting et chips</li>
-      <li>${weekPlan().we ? '<b>Week-end libre</b> : 9 trous à Mont Griffon La Forêt, ou 18 trous aux Lacs' : '<b>15 min par jour</b> à la maison : les routines ci-dessous'}</li></ul></div>
+      <li>${weekPlan().we ? '<b>Week-end libre</b> : 9 trous à Mont Griffon La Forêt, ou 18 trous aux Lacs' : '<b>15 min par jour</b> à la maison : les routines ci-dessous, avec les idées 💡'}</li></ul></div>
     <h2 class="sec">Aujourd'hui <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${streak() ? `🔥 ${streak()} jour${streak() > 1 ? 's' : ''} de suite` : ''}</span></h2>
     <div class="group plain">${h.routines.map((r, i) => `<button class="row h-check ${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
+    <button class="home-cta" data-a="h-home">💡 <span><b>Idées pour s'entraîner à la maison</b><small>Sans filet, sans balle qui vole · 1 à 5 min chacune</small></span>${I.chev}</button>
     <div class="h14">${last14}</div><p class="foot" style="text-align:center;margin-top:6px">Touchez un jour pour modifier ses routines et son journal.</p>
     <div class="group plain mt"><div class="field col"><textarea id="h-note" placeholder="Mon journal du jour : ce que j'ai fait, ce que j'ai appris, ce que je ferai demain…">${esc(today.note)}</textarea></div></div>
     <h2 class="sec">Mon tableau · 64 actions <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${total}/64</span></h2>
@@ -134,6 +182,7 @@ function sheetDay(d) {
 Object.assign(A, {
   harada: () => go('harada'),
   'h-day': (b) => sheetDay(b.dataset.d),
+  'h-home': () => sheetHome(),
   'h-day-save': (b) => { const rec = dayRec(b.dataset.d); rec.r = $$('#hd-r .h-check.on').map((x) => +x.dataset.i); rec.note = $('#hd-note').value.trim(); save(); closeSheet(); render(); toast('Journée modifiée'); },
   'h-videos': (b) => { closeSheet(); E.seg = 'ex'; E.theme = b.dataset.th; go('train'); },
   'h-pillar': (b) => sheetPillar(+b.dataset.i),
