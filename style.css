@@ -873,3 +873,4 @@ body { background: var(--bg); color: var(--ink); }
 .pt-seq { display: grid; gap: 12px; margin-top: 14px; padding: 16px; background: var(--yellow); border: var(--b); box-shadow: var(--hard-s); }
 .pt-seq b { display: block; font-family: "Archivo Black", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 17px; } .pt-seq span { font-family: var(--read); font-size: 15px; }
 .wk-dot.pg { background: var(--sand); color: var(--ink); font-weight: 800; font-size: 11px; }
+.yt-at { font-style: normal; color: var(--text2); font-size: 12px; font-weight: 700; white-space: nowrap; }
