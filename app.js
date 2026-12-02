@@ -660,7 +660,7 @@ function vToday() {
   else cta = `<div class="cta muted-cta"><div class="cta-k">Golfs</div><div class="cta-t">Base des golfs en préparation</div><div class="cta-s">Les parcours autour de Luzarches arrivent dans quelques minutes.</div></div>`;
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + (typeof haradaCard === 'function' ? haradaCard() : '') + `<div class="mt"></div>` + heroHTML()
+    + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonTiles();
 }

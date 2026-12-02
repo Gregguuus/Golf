@@ -64,9 +64,15 @@ const ring = (pct, size = 44, w = 4) => { const r = (size - w) / 2, c = 2 * Math
 /* Carte sur l'accueil */
 function haradaCard() {
   const h = H(), today = dayRec(), done = today.r.length, n = h.routines.length;
-  const days = Math.ceil((new Date(h.deadline) - new Date()) / 864e5);
-  return `<button class="harada-card" data-a="harada"><div class="hc-top"><span class="hc-k">Mon objectif · méthode Harada</span>${ring(n ? (done / n) * 100 : 0, 40, 4)}</div>
-    <div class="hc-goal">${esc(h.goal)}</div><div class="hc-s">${MONTH_THEME[new Date().getMonth()] ? `Ce mois : ${MONTH_THEME[new Date().getMonth()]} · ` : ''}${days > 0 ? `J-${days}` : 'Échéance atteinte'} · ${done}/${n} routines aujourd'hui${streak() ? ` · 🔥 ${streak()} jour${streak() > 1 ? 's' : ''}` : ''}</div></button>`;
+  const days = Math.ceil((new Date(h.deadline) - new Date()) / 864e5), st = streak(), z = db.season || {};
+  const t0 = new Date('2026-11-16T00:00:00'), t1 = new Date(h.deadline + 'T00:00:00'), pct = Math.min(100, Math.max(0, ((Date.now() - t0) / (t1 - t0)) * 100));
+  const theme = MONTH_THEME[new Date().getMonth()];
+  return `<div class="hx-card"><button class="hx-head" data-a="harada"><span class="hx-k">Mon objectif</span><span class="hx-more">Méthode Harada ${I.chev}</span></button>
+    <div class="hx-main"><div class="hx-days"><b>${days > 0 ? days : 0}</b><span>jours</span></div>
+      <div class="hx-txt"><div class="hx-title">${esc(h.goal)}</div>${z.index != null && z.index !== '' ? `<div class="hx-sub">Index actuel ${String(z.index).replace('.', ',')}${z.goal ? ` → objectif ${String(z.goal).replace('.', ',')}` : ''}</div>` : ''}${theme ? `<div class="hx-sub">Ce mois : <b>${esc(theme)}</b></div>` : ''}</div></div>
+    <div class="hx-time"><i style="width:${pct}%"></i></div>
+    <div class="hx-rt-h"><span>Mes routines du jour</span><b>${done}/${n}${st ? ` · 🔥 ${st} j` : ''}</b></div>
+    <div class="hx-rt">${h.routines.map((r, i) => `<button class="${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="ck">${today.r.includes(i) ? '✓' : ''}</span>${esc(r)}</button>`).join('')}</div></div>`;
 }
 
 /* Écran principal */
