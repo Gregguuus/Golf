@@ -494,3 +494,26 @@ body.playing .tabbar { display: none; }
 .ytv-l { position: absolute; right: 8px; top: 8px; background: rgba(0,0,0,.65); color: #fff; font-size: 11px; font-weight: 700; padding: 2px 6px; border-radius: 6px; }
 .ytv-cap { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 12px; background: var(--card); font-size: 14px; }
 .ytv-cap a { color: var(--accent); white-space: nowrap; font-size: 13px; }
+
+.hero .hours div { flex: 0 0 56px; }
+.hero .hours em { font-style: normal; font-size: 11px; opacity: .75; } .hero .hours em.wet { opacity: 1; color: #9fd3ff; font-weight: 700; }
+.hero .hours .day-sep { flex: 0 0 26px; display: grid; place-items: center; border-left: .5px solid rgba(255,255,255,.3); }
+.hero .hours .day-sep i { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+.hours-hint { margin: 6px 0 0; font-size: 11px; opacity: .55; text-align: right; }
+.rain1h { margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(255,255,255,.1); }
+.rain1h.wet { background: rgba(80,160,255,.22); }
+.rain-h b { font-size: 15px; }
+.rain-bars { display: flex; align-items: flex-end; gap: 6px; height: 46px; margin: 10px 0 2px; }
+.rain-bars .rb { flex: 1; height: var(--v); min-height: 3px; border-radius: 4px 4px 2px 2px; background: rgba(159,211,255,.45); transition: background .15s; }
+.rain-bars .rb.sel { background: #9fd3ff; box-shadow: 0 0 0 2px rgba(255,255,255,.7); }
+.rain-sl { width: 100%; margin: 6px 0 2px; accent-color: #9fd3ff; }
+.rain-d { font-size: 13px; opacity: .9; }
+.tstat-h { font-weight: 700; margin-bottom: 10px; }
+.tstat-stack { display: flex; height: 12px; border-radius: 6px; overflow: hidden; gap: 2px; margin-bottom: 10px; }
+.tstat-row { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: .5px solid var(--sep); font-size: 15px; }
+.tstat-row .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.tstat-t { flex: 1; } .tstat-v { color: var(--text2); font-variant-numeric: tabular-nums; font-size: 14px; } .tstat-f { font-size: 18px; }
+.tstat-bar { margin: 8px 0; } .tstat-bt { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; margin-bottom: 4px; }
+.tstat-bt span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tstat-track { height: 8px; background: var(--fill); border-radius: 4px; overflow: hidden; } .tstat-track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.rain-sl:focus { outline: none; }
