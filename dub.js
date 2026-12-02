@@ -70,6 +70,39 @@ const DUB = {
   ],
 };
 
+/* Bloc vidéo commun.
+   - Vidéo en français : le lecteur YouTube est affiché tout de suite ; on touche son bouton ▶ et elle part avec le son,
+     au bon moment, sans sous-titres.
+   - Vidéo en anglais : une vignette ; en la touchant, la vidéo part (son anglais coupé) avec la voix française. */
+const ytIdOf = (u) => (String(u).match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+const ytStartOf = (u) => +((String(u).match(/[?&]t=(\d+)/) || [])[1] || 0);
+function ytBlock(t, u) {
+  const id = ytIdOf(u), s = ytStartOf(u), at = s ? ` · à partir de ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+  const cap = `<div class="ytv-cap"><span>${esc(t)}<em class="yt-at">${at}</em></span><a href="${esc(u)}" target="_blank" rel="noopener">YouTube ↗</a></div>`;
+  if (DUB[id]) return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-s="${s}" aria-label="Lire ${esc(t)}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">Voix FR</span></button>${cap}</div>`;
+  const q = `start=${s}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&cc_load_policy=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  return `<div class="ytv"><iframe class="yt-fr" data-id="${id}" data-s="${s}" loading="lazy" src="https://www.youtube.com/embed/${id}?${q}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" title="${esc(t)}"></iframe>${cap}</div>`;
+}
+/* Sans sous-titres, et une solution de secours si l'auteur interdit la lecture hors de YouTube */
+function ytFallback(el, id, s) {
+  const box = el.closest('.ytv'); if (!box) return;
+  const cap = box.querySelector('.ytv-cap'); const u = `https://www.youtube.com/watch?v=${id}${s ? `&t=${s}s` : ''}`;
+  el.replaceWith(Object.assign(document.createElement('a'), { className: 'ytv-off', href: u, target: '_blank', rel: 'noopener',
+    innerHTML: `<img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt=""><span>L'auteur de cette vidéo ne permet pas de la lire ici.<b>Ouvrir dans YouTube, au bon moment ›</b></span>` }));
+  if (cap) cap.hidden = false;
+}
+function ytAttach() {
+  const fr = [...document.querySelectorAll('iframe.yt-fr:not([data-att])')]; if (!fr.length) return;
+  fr.forEach((f) => (f.dataset.att = 1));
+  loadYT().then(() => fr.forEach((f) => { if (!document.body.contains(f)) return;
+    try { new YT.Player(f, { events: {
+      onStateChange: (e) => { if (e.data === 1) { try { e.target.unloadModule('captions'); e.target.unloadModule('cc'); } catch {} } },
+      onError: () => ytFallback(f, f.dataset.id, +f.dataset.s),
+    } }); } catch {} }));
+}
+let ytPend = 0;
+new MutationObserver(() => { if (ytPend) return; ytPend = 1; setTimeout(() => { ytPend = 0; ytAttach(); }, 300); }).observe(document.documentElement, { childList: true, subtree: true });
+
 /* Lecteur doublé */
 const DB = { p: null, iv: null, k: 0, last: 0, on: true, id: null };
 let ytApi = null;
@@ -104,11 +137,12 @@ async function playDub(box, id, start) {
   await loadYT();
   const holder = document.createElement('div'); box.querySelector('.ytv-wait').replaceWith(holder);
   DB.id = id; DB.k = DUB[id].findIndex((s) => s[0] >= start - 1); DB.last = start;
-  DB.p = new YT.Player(holder, { videoId: id, host: 'https://www.youtube-nocookie.com', width: '100%', height: '100%',
-    playerVars: { start, autoplay: 1, playsinline: 1, rel: 0, hl: 'fr', cc_load_policy: 0 },
+  DB.p = new YT.Player(holder, { videoId: id, width: '100%', height: '100%',
+    playerVars: { start, autoplay: 1, mute: 1, playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, cc_load_policy: 0 },
     events: {
-      onReady: (e) => { if (DB.on) e.target.mute(); e.target.seekTo(start, true); e.target.playVideo(); },
-      onStateChange: (e) => { if (e.data === 1) dubLoop(); else if (e.data === 2 || e.data === 0) dubStop(); },
+      onReady: (e) => { if (DB.on) e.target.mute(); else e.target.unMute(); e.target.seekTo(start, true); e.target.playVideo(); },
+      onError: () => { dubStop(); const f = DB.p && DB.p.getIframe && DB.p.getIframe(); if (f) ytFallback(f, id, start); },
+      onStateChange: (e) => { if (e.data === 1) { try { e.target.unloadModule('captions'); } catch {} dubLoop(); } else if (e.data === 2 || e.data === 0) dubStop(); },
     } });
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) dubStop(); });

@@ -878,3 +878,8 @@ body { background: var(--bg); color: var(--ink); }
 .ytv > iframe { width: 100%; aspect-ratio: 16/9; height: auto; display: block; border: 0; }
 .dub-btn { display: block; width: 100%; padding: 10px 12px; border: 0; border-top: 2px solid var(--ink); background: var(--card2); color: var(--ink); font-weight: 800; font-size: 13px; text-align: left; }
 .dub-btn.on { background: var(--yellow); }
+
+.ytv-off { display: grid; text-decoration: none; color: #fffdf7; position: relative; }
+.ytv-off img { width: 100%; aspect-ratio: 16/9; object-fit: cover; opacity: .35; display: block; }
+.ytv-off span { position: absolute; inset: 0; display: grid; place-content: center; gap: 8px; text-align: center; padding: 16px; font-size: 14px; }
+.ytv-off b { background: var(--card); color: var(--ink); padding: 8px 12px; border-radius: 8px; font-size: 14px; }
