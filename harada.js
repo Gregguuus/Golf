@@ -49,16 +49,16 @@ const HOME_IDEAS = [
     faire: ['Visez le pied d\'une chaise ou un verre couché, à 1 m.', 'Mettez 10 putts d\'affilée. Raté = on recommence à 0.', 'Puis reculez à 2 m, et à 3 m pour le dosage.'],
     plus: 'Posez deux livres de chaque côté de la balle, juste plus larges que le putter : vous apprenez à frapper droit.',
     video: ['Putting : améliorez votre feeling à la maison', 'https://www.youtube.com/watch?v=Ci7n23lav_w', 'FR'], src: ['MyGolfSpy', 'https://mygolfspy.com/news-opinion/5-golf-drills-you-can-do-at-home-no-simulator-required/'] },
-  { ic: '🪞', t: 'Swing au ralenti devant un miroir', min: 3, mat: 'Un miroir ou une baie vitrée le soir. Sans club, ou un club tenu court',
+  { ic: '🪞', t: 'Swing au ralenti devant un miroir', min: 5, mat: 'Un miroir ou une baie vitrée le soir. Sans club, ou un club tenu court',
     faire: ['Pieds joints, faites votre swing très lentement, 5 fois.', 'Arrêtez-vous en haut : les mains à hauteur d\'épaule, pas au-dessus de la tête.', 'Finissez face au miroir, poitrine face à la cible, 3 secondes.'],
     plus: 'C\'est votre programme : pieds joints, tourner le buste, finir face à la cible.',
     video: ['5 façons de s\'entraîner à la maison en hiver', 'https://www.youtube.com/watch?v=qP0ZShyXYi4', 'FR'], src: ['Golf Training Aids : l\'exercice du miroir', 'https://www.golftrainingaids.com/blogs/articles/best-golf-drills-to-practice-at-home'] },
-  { ic: '🧺', t: 'La serviette sous le bras', min: 3, mat: 'Une serviette',
+  { ic: '🧺', t: 'La serviette sous le bras', min: 5, mat: 'Une serviette',
     faire: ['Coincez la serviette sous l\'aisselle gauche.', 'Faites 10 demi-swings à vide, sans club, mains jointes.', 'La serviette ne doit pas tomber : c\'est le buste qui tourne.'],
     plus: 'Aucun risque de casser quoi que ce soit : pas de club, pas de balle.',
     video: ['L\'exercice de la serviette pour un swing compact', 'https://www.youtube.com/watch?v=KdBDHUTFtPM', 'FR'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
-  { ic: '🧍', t: 'La posture en 1 minute', min: 1, mat: 'Un manche à balai ou un club',
-    faire: ['Bâton posé en travers des hanches.', 'Poussez les fesses en arrière : le buste se penche, dos droit.', 'Laissez pendre les bras, genoux souples. Tenez 10 secondes, 5 fois.'],
+  { ic: '🧍', t: 'La posture', min: 5, mat: 'Un manche à balai ou un club',
+    faire: ['Bâton posé en travers des hanches.', 'Poussez les fesses en arrière : le buste se penche, dos droit.', 'Laissez pendre les bras, genoux souples. Tenez 10 secondes, 10 fois, en vérifiant dans un miroir.'],
     plus: 'Corrige le dos arrondi vu sur votre vidéo.',
     video: ['La posture idéale à l\'adresse', 'https://www.youtube.com/watch?v=A4FEeFZtlto', 'FR'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
   { ic: '🪙', t: 'Chips sur une serviette', min: 5, mat: 'Un wedge, des balles en mousse (quelques euros), une serviette pliée au sol',
@@ -69,8 +69,8 @@ const HOME_IDEAS = [
     faire: ['Gainage : 3 × 30 secondes sur les avant-bras.', 'Rotation : assis, bras croisés, tournez le buste à droite puis à gauche, 10 fois.', 'Fentes lentes : 10 par jambe.'],
     plus: 'Un golfeur plus souple tourne mieux le buste.',
     video: null, src: ['Beyond Golf Performance : 10 exercices en intérieur', 'https://www.beyondgolfperformance.com/blog/how-to-practice-golf-at-home-indoor-drills'] },
-  { ic: '🧠', t: 'Jouer un trou dans sa tête', min: 2, mat: 'Mon Golf',
-    faire: ['Ouvrez le plan GPS d\'un trou de Mont Griffon.', 'Choisissez votre cible, votre club, votre routine.', 'Imaginez le coup réussi, du départ au green.'],
+  { ic: '🧠', t: 'Jouer un trou dans sa tête', min: 5, mat: 'Mon Golf',
+    faire: ['Ouvrez le plan GPS de 2 ou 3 trous de Mont Griffon.', 'Choisissez votre cible, votre club, votre routine.', 'Imaginez le coup réussi, du départ au green.'],
     plus: 'Prépare votre première carte de 18 trous.',
     video: null, src: ['Fairway Finder : s\'entraîner à la maison', 'https://fairwayfinder.golf/practice-golf-at-home/'] },
 ];
@@ -82,7 +82,7 @@ function homeIdeasHTML() {
     <div class="hi-plus">${esc(x.plus)}</div>${vid(x.video)}<div class="hi-src">Source : <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></div></details>`).join('');
 }
 function sheetHome() {
-  openSheet(sheetHead('S\'entraîner à la maison') + `<p class="foot" style="margin:0 4px 12px">Pas de filet, pas de balle qui vole. 15 minutes suffisent : choisissez 2 ou 3 idées. Touchez une idée pour l'ouvrir.</p>` + homeIdeasHTML());
+  openSheet(sheetHead('S\'entraîner à la maison') + `<p class="foot" style="margin:0 4px 12px">Pas de filet, pas de balle qui vole. Chaque idée dure 5 minutes : enchaînez-en 3 pour une séance de 15 minutes. Touchez une idée pour l'ouvrir.</p>` + homeIdeasHTML());
 }
 
 const MONTH_THEME = { 8: 'Le plan démarre en décembre', 9: 'Le plan démarre en décembre', 10: 'Le plan démarre en décembre : cours le 6', 11: 'Centrage et contact', 0: 'Frappe de balle', 1: 'Wedges et putts longs', 2: 'Driver à 80 % et premières cartes', 3: 'Jouer le parcours', 4: 'Fers longs et bunker', 5: 'Vitesse', 6: 'Sous pression', 7: 'Affûtage' };
@@ -185,7 +185,7 @@ function vHarada() {
       <li>${weekPlan().we ? '<b>Week-end libre</b> : 9 trous à Mont Griffon La Forêt, ou 18 trous aux Lacs' : '<b>15 min par jour</b> à la maison : les routines ci-dessous, avec les idées 💡'}</li></ul></div>
     <h2 class="sec">Aujourd'hui <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${streak() ? `🔥 ${streak()} jour${streak() > 1 ? 's' : ''} de suite` : ''}</span></h2>
     <div class="group plain">${h.routines.map((r, i) => `<button class="row h-check ${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
-    <button class="home-cta" data-a="h-home">💡 <span><b>Idées pour s'entraîner à la maison</b><small>Sans filet, sans balle qui vole · 1 à 5 min chacune</small></span>${I.chev}</button>
+    <button class="home-cta" data-a="h-home">💡 <span><b>Idées pour s'entraîner à la maison</b><small>Sans filet, sans balle qui vole · 5 min chacune</small></span>${I.chev}</button>
     <div class="h14">${last14}</div><p class="foot" style="text-align:center;margin-top:6px">Touchez un jour pour modifier ses routines et son journal.</p>
     <div class="group plain mt"><div class="field col"><textarea id="h-note" placeholder="Mon journal du jour : ce que j'ai fait, ce que j'ai appris, ce que je ferai demain…">${esc(today.note)}</textarea></div></div>
     <h2 class="sec">Mon tableau · 64 actions <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${total}/64</span></h2>
