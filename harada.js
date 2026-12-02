@@ -56,15 +56,15 @@ const HOME_IDEAS = [
   { ic: '🧺', t: 'La serviette sous le bras', min: 3, mat: 'Une serviette',
     faire: ['Coincez la serviette sous l\'aisselle gauche.', 'Faites 10 demi-swings à vide, sans club, mains jointes.', 'La serviette ne doit pas tomber : c\'est le buste qui tourne.'],
     plus: 'Aucun risque de casser quoi que ce soit : pas de club, pas de balle.',
-    video: ['The Golf Towel Drill That Keeps You Connected', 'https://www.youtube.com/watch?v=PrVcYQPO1iE', 'EN'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
+    video: ['L\'exercice de la serviette pour un swing compact', 'https://www.youtube.com/watch?v=KdBDHUTFtPM', 'FR'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
   { ic: '🧍', t: 'La posture en 1 minute', min: 1, mat: 'Un manche à balai ou un club',
     faire: ['Bâton posé en travers des hanches.', 'Poussez les fesses en arrière : le buste se penche, dos droit.', 'Laissez pendre les bras, genoux souples. Tenez 10 secondes, 5 fois.'],
     plus: 'Corrige le dos arrondi vu sur votre vidéo.',
-    video: ['Golf Posture Drill', 'https://www.youtube.com/watch?v=Y9JBRv0OGj8', 'EN'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
+    video: ['La posture idéale à l\'adresse', 'https://www.youtube.com/watch?v=A4FEeFZtlto', 'FR'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
   { ic: '🪙', t: 'Chips sur une serviette', min: 5, mat: 'Un wedge, des balles en mousse (quelques euros), une serviette pliée au sol',
     faire: ['Posez la serviette à 3 m sur le tapis ou dans le jardin.', 'Petits chips avec les balles en mousse : elles ne cassent rien.', 'Objectif : 7 sur 10 qui tombent sur la serviette.'],
     plus: 'Seulement si vous avez un peu de place. Sinon, passez à l\'idée suivante.',
-    video: ['The coin drill for chipping', 'https://www.youtube.com/watch?v=pddp74L-m-M', 'EN'], src: ['High School Golf : exercices en intérieur', 'https://highschoolgolf.org/best-indoor-golf-drills/'] },
+    video: ['L\'exercice pour réussir vos approches', 'https://www.youtube.com/watch?v=OZgRTHBfMG8', 'FR'], src: ['High School Golf : exercices en intérieur', 'https://highschoolgolf.org/best-indoor-golf-drills/'] },
   { ic: '💪', t: 'Mobilité et gainage', min: 5, mat: 'Rien',
     faire: ['Gainage : 3 × 30 secondes sur les avant-bras.', 'Rotation : assis, bras croisés, tournez le buste à droite puis à gauche, 10 fois.', 'Fentes lentes : 10 par jambe.'],
     plus: 'Un golfeur plus souple tourne mieux le buste.',
@@ -76,7 +76,7 @@ const HOME_IDEAS = [
 ];
 function homeIdeasHTML() {
   const vid = (v) => { if (!v) return ''; const id = (v[1].match(/v=([\w-]{11})/) || [])[1];
-    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2]}</span></button><div class="ytv-cap"><span>${esc(v[0])}</span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
+    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${v[2]}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2] === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button><div class="ytv-cap"><span>${esc(v[0])}</span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
   return HOME_IDEAS.map((x) => `<details class="card pad home-i"><summary><span class="hi-ic">${x.ic}</span><span class="hi-t">${esc(x.t)}</span><span class="pill">${x.min} min</span></summary>
     <div class="hi-mat"><b>Matériel :</b> ${esc(x.mat)}</div><ol class="prog-steps">${x.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     <div class="hi-plus">${esc(x.plus)}</div>${vid(x.video)}<div class="hi-src">Source : <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></div></details>`).join('');
