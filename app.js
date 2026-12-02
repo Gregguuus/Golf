@@ -201,7 +201,7 @@ const wmo = (c) => WMO[c] || ['🌡️', '—'];
 const dirName = (d) => ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][Math.round(d / 45) % 8];
 async function fetchWeather() {
   const p = ref(), u = new URL('https://api.open-meteo.com/v1/forecast');
-  Object.entries({ latitude: p.lat.toFixed(3), longitude: p.lon.toFixed(3), timezone: 'auto', wind_speed_unit: 'kmh', forecast_hours: 8,
+  Object.entries({ latitude: p.lat.toFixed(3), longitude: p.lon.toFixed(3), timezone: 'auto', wind_speed_unit: 'kmh', forecast_hours: 36, forecast_minutely_15: 8, minutely_15: 'precipitation',
     current: 'temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m',
     hourly: 'temperature_2m,precipitation_probability,weather_code,wind_speed_10m' }).forEach(([k, v]) => u.searchParams.set(k, v));
   try { const r = await fetch(u); if (!r.ok) throw 0; S.weather = await r.json(); } catch { S.weather ||= 'err'; }
@@ -222,7 +222,7 @@ function heroHTML() {
   const w = S.weather, place = S.here ? S.here.name : S.pos ? 'Ma position' : 'Luzarches';
   if (!w || w === 'err') return `<div class="hero loading"><div class="place">${I.nav}${esc(place)}</div><div class="now"><div><div class="temp">--°</div><div class="cond">${w === 'err' ? 'Météo indisponible pour le moment.' : 'Chargement…'}</div></div></div></div>`;
   const c = w.current, [emo, label] = wmo(c.weather_code), h = w.hourly, now = Date.now();
-  const hrs = h.time.map((t, i) => ({ t: new Date(t), i })).filter((x) => x.t.getTime() > now - 3600e3).slice(0, 6);
+  const hrs = h.time.map((t, i) => ({ t: new Date(t), i })).filter((x) => x.t.getTime() > now - 3600e3).slice(0, 30);
   const rain = hrs.length ? h.precipitation_probability[hrs[0].i] ?? 0 : 0;
   const u = (s) => `<small style="display:inline;font-size:12px">${s}</small>`;
   return `<div class="hero"><div class="place">${I.nav}${esc(place)}</div>
@@ -230,8 +230,35 @@ function heroHTML() {
     <div class="metrics"><div><small>Vent ${dirName(c.wind_direction_10m)}</small><b><span class="arrow" style="transform:rotate(${(c.wind_direction_10m + 180) % 360}deg)">${I.arrow}</span>${Math.round(c.wind_speed_10m)}${u('km/h')}</b></div>
       <div><small>Rafales</small><b>${Math.round(c.wind_gusts_10m)}${u('km/h')}</b></div><div><small>Pluie</small><b>${rain}${u('%')}</b></div></div>
     <div class="tip">${I.bulb}<span>${golfTip(c)}</span></div>
-    <div class="hours">${hrs.map(({ t, i }, k) => `<div><i>${k === 0 ? 'Maint.' : t.getHours() + ' h'}</i><span>${wmo(h.weather_code[i])[0]}</span>${Math.round(h.temperature_2m[i])}°<i>${Math.round(h.wind_speed_10m[i])} km/h</i></div>`).join('')}</div></div>`;
+    ${rainHourHTML(w)}
+    <div class="hours">${hrs.map(({ t, i }, k) => { const pp = h.precipitation_probability[i] ?? 0;
+      return `${k && t.getHours() === 0 ? `<div class="day-sep"><i>${t.toLocaleDateString('fr-FR', { weekday: 'short' })}</i></div>` : ''}<div><i>${k === 0 ? 'Maint.' : t.getHours() + ' h'}</i><span>${wmo(h.weather_code[i])[0]}</span>${Math.round(h.temperature_2m[i])}°<em class="${pp >= 30 ? 'wet' : ''}">${pp ? '💧' + pp + ' %' : '&nbsp;'}</em><i>${Math.round(h.wind_speed_10m[i])} km/h</i></div>`; }).join('')}</div>
+    <p class="hours-hint">Faites glisser pour voir toute la journée →</p></div>`;
 }
+/* Pluie dans l'heure : précipitations par quart d'heure (Open-Meteo minutely_15, modèle AROME de Météo-France en France) */
+const rainWord = (mm) => (mm <= 0.05 ? 'Pas de pluie' : mm < 0.5 ? 'Pluie faible' : mm < 2 ? 'Pluie modérée' : 'Forte pluie');
+function rainSlots(w) {
+  const m = w && w.minutely_15; if (!m || !m.time) return [];
+  const now = Date.now();
+  return m.time.map((t, i) => ({ t: new Date(t), mm: m.precipitation[i] || 0 })).filter((x) => x.t.getTime() > now - 15 * 60e3).slice(0, 5);
+}
+function rainHourHTML(w) {
+  const sl = rainSlots(w); if (!sl.length) return '';
+  const first = sl.find((x) => x.mm > 0.05), hm = (d) => `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+  const head = !first ? 'Pas de pluie dans l\'heure' : first === sl[0] ? `${rainWord(first.mm)} en ce moment` : `${rainWord(Math.max(...sl.map((x) => x.mm)))} à partir de ${hm(first.t)}`;
+  const max = Math.max(2, ...sl.map((x) => x.mm));
+  return `<div class="rain1h ${first ? 'wet' : ''}"><div class="rain-h"><b>☂︎ ${head}</b></div>
+    <div class="rain-bars">${sl.map((x, k) => `<div class="rb ${k ? '' : 'sel'}" style="--v:${Math.max(4, (x.mm / max) * 100)}%" data-k="${k}"></div>`).join('')}</div>
+    <input type="range" class="rain-sl" min="0" max="${sl.length - 1}" step="1" value="0" aria-label="Pluie dans l'heure">
+    <div class="rain-d" id="rain-d">${rainDetail(sl[0], true)}</div></div>`;
+}
+function rainDetail(x, now) { return `${now ? 'Maintenant' : `À ${x.t.getHours()} h ${String(x.t.getMinutes()).padStart(2, '0')}`} : ${rainWord(x.mm)}${x.mm > 0.05 ? ` · ${x.mm.toFixed(1).replace('.', ',')} mm` : ''}`; }
+document.addEventListener('input', (e) => {
+  if (!e.target.classList || !e.target.classList.contains('rain-sl')) return;
+  const k = +e.target.value, sl = rainSlots(S.weather); if (!sl[k]) return;
+  $$('.rain-bars .rb').forEach((b, i) => b.classList.toggle('sel', i === k));
+  $('#rain-d').textContent = rainDetail(sl[k], k === 0);
+});
 
 /* ================= Partie ================= */
 const scoreName = (s, p) => {
@@ -590,8 +617,8 @@ const SEASON_TILES = {
   goal: ['Objectif d\'index', (z) => (z.goal != null && z.goal !== '' ? String(z.goal).replace('.', ',') : '—')],
   best: ['Meilleur score', (z, c) => (z.best ? Math.min(+z.best, c.best || 999) : c.best || '—')],
   rounds: ['Parties', (z, c) => c.rounds + (+z.extraRounds || 0)],
-  train: ['Entraînement ce mois', (z, c) => c.train],
-  sessions: ['Séances ce mois', (z, c) => c.sessions],
+  train: ['Entraînement 30 jours', (z, c) => c.train],
+  sessions: ['Séances 30 jours', (z, c) => c.sessions],
   putts: ['Putts par trou', (z, c) => c.putts],
   avg: ['Score moyen', (z, c) => c.avg],
   club: ['Mon club', (z) => z.club || '—'],
@@ -599,7 +626,7 @@ const SEASON_TILES = {
 const season = () => (db.season ||= { tiles: ['index', 'best', 'rounds'] });
 function seasonCalc() {
   const full = db.rounds.filter((x) => x.complete && x.holes.length === 18), month = isoDay().slice(0, 7);
-  const ms = db.sessions.filter((s) => s.date.startsWith(month)), ph = db.rounds.flatMap(played);
+  const since = isoDay(new Date(Date.now() - 29 * 864e5)), ms = db.sessions.filter((s) => s.date >= since), ph = db.rounds.flatMap(played);
   return { best: full.length ? Math.min(...full.map(rStrokes)) : null, rounds: db.rounds.length, sessions: ms.length,
     train: (sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h',
     putts: ph.length ? (sum(ph, (h) => h.putts) / ph.length).toFixed(1).replace('.', ',') : '—',

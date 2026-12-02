@@ -48,16 +48,37 @@ function vTrain() {
   if (!sigKey() && E.seg === 'ex') return header('Entraînement') + seg + `<div class="card pad mt" style="text-align:center"><b>Vos exercices viennent de vos signets Instagram « Golf »</b><p class="muted" style="font-size:15px">Collez une fois votre lien personnel Signets pour les afficher ici.</p><div class="btns"><button class="btn" data-a="sig-link">Relier mes signets</button></div></div>`;
   if (E.seg === 'ex') { loadGolfSignets(); return header('Entraînement') + seg + exercisesHTML(); }
   if (E.seg === 'prog') return header('Entraînement') + seg + programmeHTML();
-  const month = isoDay().slice(0, 7), ms = db.sessions.filter((s) => s.date.startsWith(month));
+  const per = TSTAT_PERIODS.find((p) => p[0] === E.per) || TSTAT_PERIODS[0], since = per[2] ? isoDay(new Date(Date.now() - (per[2] - 1) * 864e5)) : '', ms = db.sessions.filter((s) => s.date >= since);
   const pl = plan().map(sigById).filter(Boolean);
   if (sigKey()) loadGolfSignets();
   return header('Entraînement', '', `<button class="icon-btn" data-a="new-session" aria-label="Nouvelle séance">${I.plus}</button>`) + seg
     + (typeof haradaCard === 'function' ? `<div class="mt">${haradaCard()}</div>` : '')
-    + `<h2 class="sec" style="margin-top:14px">Ce mois-ci</h2>` + tiles([[ms.length, 'Séances'], [(sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h', 'Temps total'], [sum(ms, (s) => (s.drills || []).length), 'Exercices faits']])
+    + `<h2 class="sec" style="margin-top:14px">Mes stats</h2><div class="seg" style="margin-bottom:10px">${TSTAT_PERIODS.map(([k, l]) => `<button data-a="t-per" data-v="${k}" class="${per[0] === k ? 'on' : ''}">${l}</button>`).join('')}</div>`
+    + tiles([[ms.length, 'Séances'], [(sum(ms, (s) => s.duration) / 60).toFixed(1).replace('.', ',') + ' h', 'Temps total'], [sum(ms, (s) => (s.drills || []).length) + progCount(since), 'Exercices faits']])
+    + trainStatsHTML(ms, since)
     + `<div class="btns"><button class="btn" data-a="new-session">${I.plus}Nouvelle séance</button></div>`
     + `<h2 class="sec">À travailler <button data-a="t-seg" data-v="ex">Choisir</button></h2>`
     + (pl.length ? `<div class="ex-row">${pl.map(exCard).join('')}</div>` : `<div class="group"><div class="empty">${sigKey() ? 'Dans « Exercices », touchez ☆ sur les vidéos que vous voulez travailler.' : 'Reliez vos signets Instagram pour choisir vos exercices.'}</div></div>`)
     + `<h2 class="sec">Historique</h2><div class="group">${db.sessions.map(sessionRow2).join('') || '<div class="empty">Aucune séance enregistrée.</div>'}</div>`;
+}
+const TSTAT_PERIODS = [['30', '30 jours', 30], ['90', '3 mois', 90], ['365', '1 an', 365], ['all', 'Tout', 0]];
+const progCount = (since) => Object.entries(db.progLog || {}).filter(([d]) => d >= since).reduce((n, [, l]) => n + l.length, 0);
+const hTxt = (min) => (min >= 60 ? `${Math.floor(min / 60)} h${min % 60 ? ' ' + String(min % 60).padStart(2, '0') : ''}` : `${min} min`);
+/* Sur quoi je travaille le plus : temps par type de séance, ressenti, exercices les plus faits */
+function trainStatsHTML(ms, since) {
+  if (!ms.length && !progCount(since)) return `<div class="group mt"><div class="empty">Aucune séance sur cette période.</div></div>`;
+  const tot = sum(ms, (s) => +s.duration || 0) || 1, by = {};
+  ms.forEach((s) => { const x = (by[s.type] ||= { min: 0, n: 0, feel: 0 }); x.min += +s.duration || 0; x.n++; x.feel += +s.feeling || 3; });
+  const types = Object.entries(by).sort((a, b) => b[1].min - a[1].min);
+  const ex = {};
+  ms.forEach((s) => (s.drills || []).forEach((id) => { const b = sigById(id); const k = b ? (b.title || b.snippet || '@' + b.author).slice(0, 48) : 'Exercice Instagram'; ex[k] = (ex[k] || 0) + 1; }));
+  Object.entries(db.progLog || {}).filter(([d]) => d >= since).forEach(([, l]) => l.forEach((id) => { const p = (typeof PROGRAMME !== 'undefined' ? PROGRAMME : []).find((q) => q.id === id); if (p) ex[p.titre] = (ex[p.titre] || 0) + 1; }));
+  const top = Object.entries(ex).sort((a, b) => b[1] - a[1]).slice(0, 5), topMax = top.length ? top[0][1] : 1;
+  return (types.length ? `<div class="card pad mt tstat"><div class="tstat-h">Ce que je travaille le plus</div>
+      <div class="tstat-stack">${types.map(([t, x]) => `<i style="flex:${x.min};background:${SESSION_COLORS[t] || 'var(--accent)'}"></i>`).join('')}</div>
+      ${types.map(([t, x]) => `<div class="tstat-row"><span class="dot" style="background:${SESSION_COLORS[t] || 'var(--accent)'}"></span><span class="tstat-t">${esc(t)}</span><span class="tstat-v">${hTxt(x.min)} · ${Math.round((x.min / tot) * 100)} %</span><span class="tstat-f" title="Ressenti moyen">${FEEL[Math.round(x.feel / x.n)]}</span></div>`).join('')}
+      <p class="foot" style="margin:8px 0 0">${types[0][0]} : ${Math.round((types[0][1].min / tot) * 100)} % de votre temps.${types.length < SESSION_TYPES.length ? ` Pas encore travaillé : ${SESSION_TYPES.filter((t) => !by[t]).join(', ')}.` : ''}</p></div>` : '')
+    + (top.length ? `<div class="card pad mt tstat"><div class="tstat-h">Exercices les plus faits</div>${top.map(([t, n]) => `<div class="tstat-bar"><div class="tstat-bt"><span>${esc(t)}</span><b>${n}×</b></div><div class="tstat-track"><i style="width:${(n / topMax) * 100}%"></i></div></div>`).join('')}</div>` : '');
 }
 function exCard(b) {
   const st = drillStats(b.id);
@@ -140,6 +161,7 @@ function sheetSession2(pre = [], edit = null) {
 /* ================= Actions ================= */
 Object.assign(A, {
   't-seg': (b) => { E.seg = b.dataset.v; go('train'); },
+  't-per': (b) => { E.per = b.dataset.v; go('train'); },
   't-theme': (b) => { E.theme = b.dataset.v; render(); },
   'ex-open': (b) => sheetExercise(b.dataset.id),
   'ex-plan': (b) => { const id = b.dataset.id, p = plan(); const i = p.indexOf(id); if (i >= 0) p.splice(i, 1); else p.unshift(id); save(); closeSheet(); render(); toast(i >= 0 ? 'Retiré' : 'Ajouté à « À travailler »'); },
