@@ -52,7 +52,7 @@ function vTrain() {
   const pl = plan().map(sigById).filter(Boolean);
   if (sigKey()) loadGolfSignets();
   return header('Entraînement', '', `<button class="icon-btn" data-a="new-session" aria-label="Nouvelle séance">${I.plus}</button>`) + seg
-    + monthPeek()
+    + weekHTML() + `<div class="mt"></div>` + monthPeek()
     + `<div class="btns"><button class="btn" data-a="new-session">${I.plus}Nouvelle séance</button></div>`
     + `<h2 class="sec">À travailler <button data-a="t-seg" data-v="ex">Choisir</button></h2>`
     + (pl.length ? `<div class="ex-row">${pl.map(exCard).join('')}</div>` : `<div class="group"><div class="empty">${sigKey() ? 'Dans « Exercices », touchez ☆ sur les vidéos que vous voulez travailler.' : 'Reliez vos signets Instagram pour choisir vos exercices.'}</div></div>`)
@@ -74,6 +74,28 @@ function statMonth() {
   return db.sessions.map((s) => s.date.slice(0, 7)).sort().pop();
 }
 /* Bandeau en haut du journal : le mois en cours, et le mois dernier tant que celui-ci démarre */
+/* Ma semaine : 7 jours, séances faites, séances prévues, routines, résumé */
+function weekHTML() {
+  const off = E.wk || 0, now = new Date(isoDay() + 'T12:00:00'), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7) + 7 * off);
+  const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return isoDay(d); });
+  const wp = typeof weekPlan === 'function' ? weekPlan(new Date(days[0] + 'T12:00:00')) : { mon: true, we: false, text: '' };
+  const planned = { [days[0]]: wp.mon ? 'Séance 1 au practice' : null, [days[5]]: wp.we ? 'Parcours' : null };
+  const hd = typeof H === 'function' ? H() : null, ses = db.sessions.filter((s) => s.date >= days[0] && s.date <= days[6]);
+  const pills = days.map((d, i) => { const ss = ses.filter((s) => s.date === d), rt = hd && (hd.days[d]?.r.length || 0) >= hd.routines.length && hd.routines.length;
+    const dots = ss.map((s) => `<span class="wk-dot" style="background:${SESSION_COLORS[s.type] || 'var(--red)'}">✓</span>`).join('') || (planned[d] && d >= isoDay() ? '<span class="wk-dot plan">○</span>' : '');
+    return `<button class="${d === isoDay() ? 'today' : ''}" data-a="st-day" data-d="${d}"><small>${['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'][i]}</small><b>${+d.slice(8)}</b>${dots}${rt ? '<span class="wk-dot rt"></span>' : ''}</button>`; }).join('');
+  const min = sum(ses, (s) => +s.duration || 0), goalMin = 150 + (wp.we ? 120 : 0), nPlan = 2 + (wp.we ? 1 : 0);
+  const pw = typeof planWeek === 'function' ? Math.floor(dayN(PLAN_START, days[0]) / 7) + 1 : 0;
+  const idea = typeof HOME_IDEAS !== 'undefined' ? HOME_IDEAS[((pw % HOME_IDEAS.length) + HOME_IDEAS.length) % HOME_IDEAS.length] : null;
+  const fd = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'numeric' });
+  return `<div class="wk-nav"><button data-a="wk" data-d="-1" aria-label="Semaine précédente">‹</button><div><b>${pw > 0 ? 'Semaine ' + pw : 'Semaine'}</b><span>${esc(wp.text || '')} · ${fd(days[0])} au ${fd(days[6])}</span></div><button data-a="wk" data-d="1" ${off >= 0 ? 'disabled' : ''} aria-label="Semaine suivante">›</button></div>
+    <div class="wk-card"><div class="wk-head"><b>Ma semaine</b><span>du ${fmtDay(days[0])} au ${fmtDay(days[6])}</span></div><div class="wk-days">${pills}</div>
+      <div class="wk-leg"><span><i style="background:var(--green)"></i>Séance faite</span><span><i style="background:var(--yellow)"></i>Routines faites</span><span><i class="d"></i>Prévue</span></div>
+      <p class="foot" style="margin:8px 4px 0">Touchez un jour pour ajouter ou corriger une séance.</p></div>
+    <div class="wk-sum"><div class="big"><b>${hTxt(min)}</b><span>d'entraînement sur ${hTxt(goalMin)} prévues</span></div>
+      <div class="k">${ses.length} séance${ses.length > 1 ? 's' : ''} faite${ses.length > 1 ? 's' : ''} sur ${nPlan}</div><div class="wk-bar"><i style="width:${Math.min(100, (min / goalMin) * 100)}%"></i></div>
+      ${idea ? `<p><b>Petite action de la semaine</b><br>${esc(idea.t)} : ${esc(idea.faire[0])}</p>` : ''}</div>`;
+}
 function monthPeek() {
   const cur = isoDay().slice(0, 7), prev = addMonth(cur, -1), ms = inMonth(cur), pm = inMonth(prev);
   const cell = (m, ss, lbl) => `<button class="peek" data-a="stats-month" data-m="${m}"><span>${lbl}</span><b>${hTxt(sum(ss, (s) => +s.duration || 0))}</b><i>${ss.length} séance${ss.length > 1 ? 's' : ''} ${ss.length ? feelAvg(ss) : ''}</i></button>`;
@@ -255,6 +277,7 @@ Object.assign(A, {
     else { const d = Object.keys(log).filter((k) => k.startsWith(m) && log[k].includes(id)).sort().pop(); if (!d) return; log[d].splice(log[d].lastIndexOf(id), 1); if (!log[d].length) delete log[d]; }
     save(); render(); sheetProgMonth(m);
   },
+  wk: (b) => { E.wk = Math.min(0, (E.wk || 0) + +b.dataset.d); go('train'); },
   'stats-month': (b) => { E.month = b.dataset.m; E.seg = 'stats'; go('train'); },
   't-theme': (b) => { E.theme = b.dataset.v; render(); },
   'ex-open': (b) => sheetExercise(b.dataset.id),
