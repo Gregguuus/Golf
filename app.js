@@ -595,7 +595,7 @@ document.addEventListener('pointermove', (e) => {
 document.addEventListener('pointerup', () => { dragLine = null; });
 
 /* ================= Vues ================= */
-const TABS = [['today', 'Aujourd\'hui', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['train', 'Entraînement', 'train']];
+const TABS = [['today', 'Accueil', 'today'], ['round', 'Partie', 'flag'], ['swing', 'Swing', 'video'], ['mesure', 'Mesure', 'target'], ['train', 'Plan', 'train']];
 function renderTabbar() { const cur = S.tab === 'harada' || S.tab === 'journal' ? 'train' : S.tab; $('#tabbar').innerHTML = TABS.map(([k, l, ic]) => `<button data-a="tab" data-t="${k}" class="${cur === k ? 'on' : ''}">${I[ic]}<span>${l}</span></button>`).join(''); }
 function go(tab) {
   if (tab === 'signets') {
