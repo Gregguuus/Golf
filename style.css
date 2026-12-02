@@ -566,3 +566,20 @@ body.playing .tabbar { display: none; }
 .st-hr { display: block; width: 100%; text-align: left; border: 1px solid rgba(176,141,76,.35); color: var(--text); }
 .st-hr-r { display: flex; align-items: center; gap: 14px; } .st-hr-r > div { flex: 1; } .st-hr-r b { font-size: 24px; display: block; } .st-hr-r span { font-size: 13px; color: var(--text2); }
 .st-hr-r > svg:last-child { width: 18px; height: 18px; flex: none; color: var(--text3); } .st-hr-r .ring { flex: none; }
+
+.cal button { aspect-ratio: 1; display: grid; place-items: center; border-radius: 10px; font-size: 13px; color: var(--text2); background: var(--fill); border: 0; padding: 0; }
+.cal button.on { color: #fff; font-weight: 700; } .cal button.today { box-shadow: 0 0 0 2px var(--accent); } .cal button:disabled { opacity: .35; }
+.st-hero { position: relative; }
+.st-edit { position: absolute; top: 14px; right: 14px; border: 0; border-radius: 999px; padding: 6px 12px; background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 600; }
+.st-list div { cursor: pointer; } .st-list svg { width: 14px; height: 14px; color: var(--text3); flex: none; }
+.link { border: 0; background: none; color: var(--accent); font-size: 15px; font-weight: 500; padding: 0; }
+.mini-step { display: flex; align-items: center; gap: 10px; } .mini-step b { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.mini-step button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--fill); color: var(--text); font-size: 20px; }
+.hx-home { display: flex; align-items: center; justify-content: center; gap: 4px; width: 100%; margin-top: 10px; border: 0; background: none; color: #f3dca8; font-size: 14px; font-weight: 600; padding: 6px; }
+.hx-home svg, .home-cta svg { width: 14px; height: 14px; }
+.home-cta { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin: 12px 0; padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(176,141,76,.4); background: var(--card); color: var(--text); font-size: 22px; }
+.home-cta span { flex: 1; display: grid; } .home-cta b { font-size: 16px; } .home-cta small { font-size: 13px; color: var(--text2); }
+.home-i { margin-bottom: 10px; } .home-i summary { display: flex; align-items: center; gap: 10px; list-style: none; cursor: pointer; } .home-i summary::-webkit-details-marker { display: none; }
+.hi-ic { font-size: 24px; } .hi-t { flex: 1; font-weight: 700; font-size: 16px; }
+.hi-mat { font-size: 14px; color: var(--text2); margin: 12px 0 4px; } .hi-plus { font-size: 14px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); margin: 8px 0 12px; }
+.hi-src { font-size: 12px; color: var(--text2); margin-top: 10px; } .hi-src a { color: var(--accent); }
