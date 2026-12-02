@@ -48,23 +48,23 @@ const HOME_IDEAS = [
   { ic: '⛳', t: 'Putting sur le tapis', min: 5, mat: 'Un putter, 3 balles, un pied de chaise ou un verre couché',
     faire: ['Visez le pied d\'une chaise ou un verre couché, à 1 m.', 'Mettez 10 putts d\'affilée. Raté = on recommence à 0.', 'Puis reculez à 2 m, et à 3 m pour le dosage.'],
     plus: 'Posez deux livres de chaque côté de la balle, juste plus larges que le putter : vous apprenez à frapper droit.',
-    video: ['Putting : améliorez votre feeling à la maison', 'https://www.youtube.com/watch?v=Ci7n23lav_w', 'FR'], src: ['MyGolfSpy', 'https://mygolfspy.com/news-opinion/5-golf-drills-you-can-do-at-home-no-simulator-required/'] },
+    video: ['Putting : améliorez votre feeling à la maison', 'https://www.youtube.com/watch?v=Ci7n23lav_w&t=62s', 'FR'], src: ['MyGolfSpy', 'https://mygolfspy.com/news-opinion/5-golf-drills-you-can-do-at-home-no-simulator-required/'] },
   { ic: '🪞', t: 'Swing au ralenti devant un miroir', min: 5, mat: 'Un miroir ou une baie vitrée le soir. Sans club, ou un club tenu court',
     faire: ['Pieds joints, faites votre swing très lentement, 5 fois.', 'Arrêtez-vous en haut : les mains à hauteur d\'épaule, pas au-dessus de la tête.', 'Finissez face au miroir, poitrine face à la cible, 3 secondes.'],
     plus: 'C\'est votre programme : pieds joints, tourner le buste, finir face à la cible.',
-    video: ['5 façons de s\'entraîner à la maison en hiver', 'https://www.youtube.com/watch?v=qP0ZShyXYi4', 'FR'], src: ['Golf Training Aids : l\'exercice du miroir', 'https://www.golftrainingaids.com/blogs/articles/best-golf-drills-to-practice-at-home'] },
+    video: ['5 façons de s\'entraîner à la maison en hiver', 'https://www.youtube.com/watch?v=qP0ZShyXYi4&t=80s', 'FR'], src: ['Golf Training Aids : l\'exercice du miroir', 'https://www.golftrainingaids.com/blogs/articles/best-golf-drills-to-practice-at-home'] },
   { ic: '🧺', t: 'La serviette sous le bras', min: 5, mat: 'Une serviette',
     faire: ['Coincez la serviette sous l\'aisselle gauche.', 'Faites 10 demi-swings à vide, sans club, mains jointes.', 'La serviette ne doit pas tomber : c\'est le buste qui tourne.'],
     plus: 'Aucun risque de casser quoi que ce soit : pas de club, pas de balle.',
-    video: ['L\'exercice de la serviette pour un swing compact', 'https://www.youtube.com/watch?v=KdBDHUTFtPM', 'FR'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
+    video: ['L\'exercice de la serviette pour un swing compact', 'https://www.youtube.com/watch?v=KdBDHUTFtPM&t=15s', 'FR'], src: ['TruGolf : s\'entraîner à la maison', 'https://trugolf.com/news/how-to-practice-golf-at-home/'] },
   { ic: '🧍', t: 'La posture', min: 5, mat: 'Un manche à balai ou un club',
     faire: ['Bâton posé en travers des hanches.', 'Poussez les fesses en arrière : le buste se penche, dos droit.', 'Laissez pendre les bras, genoux souples. Tenez 10 secondes, 10 fois, en vérifiant dans un miroir.'],
     plus: 'Corrige le dos arrondi vu sur votre vidéo.',
-    video: ['La posture idéale à l\'adresse', 'https://www.youtube.com/watch?v=A4FEeFZtlto', 'FR'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
+    video: ['La posture idéale à l\'adresse', 'https://www.youtube.com/watch?v=A4FEeFZtlto&t=180s', 'FR'], src: ['Golf Digest, David Leadbetter', 'https://www.golfdigest.com/story/david-leadbetter-good-posture'] },
   { ic: '🪙', t: 'Chips sur une serviette', min: 5, mat: 'Un wedge, des balles en mousse (quelques euros), une serviette pliée au sol',
     faire: ['Posez la serviette à 3 m sur le tapis ou dans le jardin.', 'Petits chips avec les balles en mousse : elles ne cassent rien.', 'Objectif : 7 sur 10 qui tombent sur la serviette.'],
     plus: 'Seulement si vous avez un peu de place. Sinon, passez à l\'idée suivante.',
-    video: ['L\'exercice pour réussir vos approches', 'https://www.youtube.com/watch?v=OZgRTHBfMG8', 'FR'], src: ['High School Golf : exercices en intérieur', 'https://highschoolgolf.org/best-indoor-golf-drills/'] },
+    video: ['L\'exercice pour réussir vos approches', 'https://www.youtube.com/watch?v=OZgRTHBfMG8&t=120s', 'FR'], src: ['High School Golf : exercices en intérieur', 'https://highschoolgolf.org/best-indoor-golf-drills/'] },
   { ic: '💪', t: 'Mobilité et gainage', min: 5, mat: 'Rien',
     faire: ['Gainage : 3 × 30 secondes sur les avant-bras.', 'Rotation : assis, bras croisés, tournez le buste à droite puis à gauche, 10 fois.', 'Fentes lentes : 10 par jambe.'],
     plus: 'Un golfeur plus souple tourne mieux le buste.',
@@ -76,7 +76,7 @@ const HOME_IDEAS = [
 ];
 function homeIdeasHTML() {
   const vid = (v) => { if (!v) return ''; const id = (v[1].match(/v=([\w-]{11})/) || [])[1];
-    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${v[2]}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2] === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button><div class="ytv-cap"><span>${esc(v[0])}</span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
+    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${v[2]}" data-s="${ytStart(v[1])}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2] === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button><div class="ytv-cap"><span>${esc(v[0])}<em class="yt-at">${ytAt(v[1])}</em></span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
   return HOME_IDEAS.map((x) => `<details class="card pad home-i"><summary><span class="hi-ic">${x.ic}</span><span class="hi-t">${esc(x.t)}</span><span class="pill">${x.min} min</span></summary>
     <div class="hi-mat"><b>Matériel :</b> ${esc(x.mat)}</div><ol class="prog-steps">${x.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     <div class="hi-plus">${esc(x.plus)}</div>${vid(x.video)}<div class="hi-src">Source : <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></div></details>`).join('');
