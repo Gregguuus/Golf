@@ -75,8 +75,7 @@ const HOME_IDEAS = [
     video: null, src: ['Fairway Finder : s\'entraîner à la maison', 'https://fairwayfinder.golf/practice-golf-at-home/'] },
 ];
 function homeIdeasHTML() {
-  const vid = (v) => { if (!v) return ''; const id = (v[1].match(/v=([\w-]{11})/) || [])[1];
-    return `<div class="ytv"><button class="ytv-play" data-a="yt-play" data-id="${id}" data-l="${v[2]}" data-s="${ytStart(v[1])}"><img src="https://i.ytimg.com/vi/${id}/hqdefault.jpg" alt="" loading="lazy"><span class="ytv-btn">▶</span><span class="ytv-l">${v[2] === 'FR' ? 'FR' : 'Sous-titres FR'}</span></button><div class="ytv-cap"><span>${esc(v[0])}<em class="yt-at">${ytAt(v[1])}</em></span><a href="${esc(v[1])}" target="_blank" rel="noopener">YouTube ↗</a></div></div>`; };
+  const vid = (v) => (v ? ytBlock(v[0], v[1]) : '');
   return HOME_IDEAS.map((x) => `<details class="card pad home-i"><summary><span class="hi-ic">${x.ic}</span><span class="hi-t">${esc(x.t)}</span><span class="pill">${x.min} min</span></summary>
     <div class="hi-mat"><b>Matériel :</b> ${esc(x.mat)}</div><ol class="prog-steps">${x.faire.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
     <div class="hi-plus">${esc(x.plus)}</div>${vid(x.video)}<div class="hi-src">Source : <a href="${esc(x.src[1])}" target="_blank" rel="noopener">${esc(x.src[0])}</a></div></details>`).join('');
