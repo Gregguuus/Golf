@@ -853,7 +853,7 @@ function sheetSession() {
   openSheet(sheetHead('Nouvelle séance', 'data-a="session-save">Ajouter', 'Annuler')
     + `<div class="group plain"><div class="field col" style="padding-top:12px;padding-bottom:12px"><div class="seg" id="ss-type" style="grid-auto-flow:row;grid-template-columns:repeat(3,1fr)">${SESSION_TYPES.map((t, i) => `<button type="button" data-v="${t}" class="${i ? '' : 'on'}">${t}</button>`).join('')}</div></div></div>
      <div class="group plain mt"><div class="field"><label>Date</label><input type="date" id="ss-date" value="${isoDay()}"></div>
-       <div class="field"><label>Durée</label><select id="ss-dur">${[15, 30, 45, 60, 90, 120, 180, 240].map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
+       <div class="field"><label>Durée</label><select id="ss-dur">${Array.from({ length: 48 }, (_, k) => (k + 1) * 5).map((v) => `<option value="${v}" ${v === 60 ? 'selected' : ''}>${v < 60 ? v + ' min' : Math.floor(v / 60) + ' h' + (v % 60 ? ' ' + (v % 60) : '')}</option>`).join('')}</select></div></div>
      <div class="gh">Ressenti</div><div class="group plain"><div class="days" id="ss-feel">${[1, 2, 3, 4, 5].map((v) => `<button type="button" data-v="${v}" class="${v === 3 ? 'on' : ''}" style="font-size:22px;width:52px;height:52px">${FEEL[v]}</button>`).join('')}</div></div>
      <div class="group plain mt"><div class="field col"><textarea id="ss-notes" placeholder="Ce que j'ai travaillé, ce qui marche…"></textarea></div></div>`);
   const single = (sel) => $$(sel + ' button').forEach((b) => (b.onclick = () => $$(sel + ' button').forEach((x) => x.classList.toggle('on', x === b))));
