@@ -874,3 +874,7 @@ body { background: var(--bg); color: var(--ink); }
 .pt-seq b { display: block; font-family: "Archivo Black", sans-serif; font-weight: 400; text-transform: uppercase; font-size: 17px; } .pt-seq span { font-family: var(--read); font-size: 15px; }
 .wk-dot.pg { background: var(--sand); color: var(--ink); font-weight: 800; font-size: 11px; }
 .yt-at { font-style: normal; color: var(--text2); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.ytv-wait { aspect-ratio: 16/9; display: grid; place-items: center; color: #fffdf7; font-size: 14px; }
+.ytv > iframe { width: 100%; aspect-ratio: 16/9; height: auto; display: block; border: 0; }
+.dub-btn { display: block; width: 100%; padding: 10px 12px; border: 0; border-top: 2px solid var(--ink); background: var(--card2); color: var(--ink); font-weight: 800; font-size: 13px; text-align: left; }
+.dub-btn.on { background: var(--yellow); }
