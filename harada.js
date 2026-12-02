@@ -108,18 +108,61 @@ function streak() {
 const ring = (pct, size = 44, w = 4) => { const r = (size - w) / 2, c = 2 * Math.PI * r; return `<svg class="ring" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}"><circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--fill2)" stroke-width="${w}"/>${pct > 0 ? `<circle cx="${size / 2}" cy="${size / 2}" r="${r}" fill="none" stroke="var(--gold)" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${(pct / 100) * c} ${c}" transform="rotate(-90 ${size / 2} ${size / 2})"/>` : ''}</svg>`; };
 
 /* Carte sur l'accueil */
+const PLAN_START = '2026-11-16';
+const dayN = (a, b) => Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5);
+const dmy = (d, o = { weekday: 'long', day: 'numeric', month: 'numeric' }) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', o).replace(/\/\d{4}$/, '');
+const plusDays = (d, k) => { const x = new Date(d + 'T12:00:00'); x.setDate(x.getDate() + k); return isoDay(x); };
+function planWeek() { const h = H(); return { n: Math.max(1, Math.floor(dayN(PLAN_START, isoDay()) / 7) + 1), N: Math.ceil(dayN(PLAN_START, h.deadline) / 7) }; }
+function phases() {
+  const dl = H().deadline;
+  return [
+    { k: 'bases', n: 'Les bases', d: 'Bâtir le contact : centrage, frappe de balle, wedges et putts longs', from: PLAN_START, to: '2027-02-28', fill: '#d9d8d2', ln: '#77756d' },
+    { k: 'jeu', n: 'Le jeu complet', d: 'Le driver à 80 %, premières cartes, jouer le parcours, fers longs, vitesse', from: '2027-03-01', to: '2027-06-30', fill: '#f0e64b', ln: '#a39b17' },
+    { k: 'jalon', n: 'Jalon', d: 'Première carte de 18 trous depuis 25 ans : votre vrai point de départ', at: '2027-04-15', tag: 'Avril' },
+    { k: 'press', n: 'Sous pression', d: 'Compétitions, jeux sous pression, puis affûtage avant le jour J', from: '2027-07-01', to: plusDays(dl, -1), fill: '#dff0e4', ln: '#2f8f5b' },
+    { k: 'obj', n: 'Jour J', d: H().goal, at: dl, tag: 'J' },
+    { k: 'apres', n: 'Après', d: 'Fêter, puis fixer le prochain objectif', from: plusDays(dl, 1), to: plusDays(dl, 7), fill: '#f6dcd8', ln: '#e8453c' },
+  ];
+}
+function phasesHTML() {
+  const ph = phases(), bars = ph.filter((p) => p.from), t0 = PLAN_START, t1 = bars[bars.length - 1].to, tot = dayN(t0, t1) + 1;
+  const X0 = 14, W = 280, Y = 70, Hh = 52, dx = 22, dy = 16, x = (d) => X0 + Math.max(0, Math.min(1, dayN(t0, d) / tot)) * W;
+  let defs = '', segs = '', labels = '';
+  bars.forEach((p, i) => {
+    const a = x(p.from), b = p.k === 'apres' ? X0 + W : x(plusDays(p.to, 1));
+    defs += `<pattern id="hp${i}" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#fff"/><line x1="0" y1="0" x2="0" y2="7" stroke="${p.ln}" stroke-width="2"/></pattern>`;
+    segs += `<polygon points="${a},${Y} ${a + dx},${Y - dy} ${b + dx},${Y - dy} ${b},${Y}" fill="${p.fill}" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>`
+      + `<rect x="${a}" y="${Y}" width="${b - a}" height="${Hh}" fill="url(#hp${i})" stroke="#111" stroke-width="2.5"/>`;
+    if (p.k === 'apres') segs += `<polygon points="${b},${Y} ${b + dx},${Y - dy} ${b + dx},${Y + Hh - dy} ${b},${Y + Hh}" fill="url(#hp${i})" stroke="#111" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const mid = (a + b) / 2, up = i === 0;
+    labels += up ? `<path d="M${mid - 30} 22 Q ${mid} 28 ${mid + 4} ${Y + 18}" fill="none" stroke="#111" stroke-width="1.6"/><text x="${mid - 34}" y="16" text-anchor="middle" class="phl">${p.n}</text>`
+      : `<path d="M${mid} ${Y + Hh - 8} Q ${mid - 4} ${Y + Hh + 14} ${mid} ${Y + Hh + (i % 2 ? 26 : 46)}" fill="none" stroke="#111" stroke-width="1.6"/><text x="${Math.min(mid, X0 + W - 10)}" y="${Y + Hh + (i % 2 ? 40 : 60)}" text-anchor="middle" class="phl">${p.n}</text>`;
+  });
+  const j = ph.find((p) => p.k === 'jalon'), jx = x(j.at) + dx * .5, o = ph.find((p) => p.k === 'obj'), ox = x(o.at) + dx;
+  const flag = `<line x1="${jx}" y1="${Y - dy / 2 + 14}" x2="${jx}" y2="${Y - dy - 20}" stroke="#111" stroke-width="2.5"/><path d="M${jx} ${Y - dy - 20} l18 5 l-18 5z" fill="#e8453c" stroke="#111" stroke-width="2"/><path d="M${jx - 6} ${Y - dy - 26} q -6 -10 2 -18" fill="none" stroke="#111" stroke-width="1.6"/><text x="${jx}" y="12" text-anchor="middle" class="phl">Jalon</text>`;
+  const obj = `<line x1="${ox}" y1="${Y - dy / 2}" x2="${ox}" y2="4" stroke="#111" stroke-width="2.5"/><rect x="${Math.min(ox - 30, X0 + W + dx + 14 - 60)}" y="-14" width="60" height="22" fill="#e8453c" stroke="#111" stroke-width="2.5"/><text x="${Math.min(ox, X0 + W + dx + 14 - 30)}" y="2" text-anchor="middle" class="phl w">Jour J</text>`;
+  const tx = x(isoDay()), here = `<path d="M${tx} ${Y + Hh + 4} l-7 11 h14z" fill="#111"/><text x="${tx}" y="${Y + Hh + 28}" text-anchor="middle" class="phl s">Vous</text>`;
+  const svg = `<svg viewBox="0 -18 ${X0 + W + dx + 16} ${Y + Hh + 84}"><defs>${defs}</defs><style>.phl{font:800 12px Archivo,sans-serif;fill:#111}.phl.w{fill:#fff}.phl.s{font-size:11px}</style>${segs}${flag}${obj}${here}${labels}</svg>`;
+  const wk = (p) => { const n = Math.round((dayN(p.from, p.to) + 1) / 7); return n >= 1 ? `${n} semaine${n > 1 ? 's' : ''}` : `${dayN(p.from, p.to) + 1} jours`; };
+  const today = isoDay();
+  const rows = ph.map((p) => `<div class="ph-row ${p.from && today >= p.from && today <= p.to ? 'now' : ''}"><span class="ph-sw" style="background:${p.fill || '#e8453c'}"></span><div><div class="ph-n">${esc(p.n)}</div>
+      <div class="ph-d">${p.from ? `du ${dmy(p.from)} au ${dmy(p.to, { weekday: 'long', day: 'numeric', month: 'numeric', year: '2-digit' }).replace(/\/\d{2}$/, '')} · ` : p.k === 'jalon' ? 'en avril · ' : `${dmy(p.at, { weekday: 'long', day: 'numeric', month: 'numeric' })} · `}${esc(p.d)}</div></div><span class="ph-w">${p.from ? wk(p) : p.tag}</span></div>`).join('');
+  return `<div class="ph"><h3>Les phases de mon plan</h3>${svg}<div class="ph-list">${rows}</div></div>`;
+}
+
+/* Carte « Mon objectif » sur l'accueil */
 function haradaCard() {
-  const h = H(), today = dayRec(), done = today.r.length, n = h.routines.length;
-  const days = Math.ceil((new Date(h.deadline) - new Date()) / 864e5), st = streak(), z = db.season || {};
-  const t0 = new Date('2026-11-16T00:00:00'), t1 = new Date(h.deadline + 'T00:00:00'), pct = Math.min(100, Math.max(0, ((Date.now() - t0) / (t1 - t0)) * 100));
-  const theme = MONTH_THEME[new Date().getMonth()];
-  return `<div class="hx-card"><button class="hx-head" data-a="harada"><span class="hx-k">Mon objectif</span><span class="hx-more">Méthode Harada ${I.chev}</span></button>
-    <div class="hx-main"><div class="hx-days"><b>${days > 0 ? days : 0}</b><span>jours</span></div>
-      <div class="hx-txt"><div class="hx-title">${esc(h.goal)}</div>${z.index != null && z.index !== '' ? `<div class="hx-sub">Index actuel ${String(z.index).replace('.', ',')}${z.goal ? ` → objectif ${String(z.goal).replace('.', ',')}` : ''}</div>` : ''}${theme ? `<div class="hx-sub">Ce mois : <b>${esc(theme)}</b></div>` : ''}</div></div>
-    <div class="hx-time"><i style="width:${pct}%"></i></div>
-    <div class="hx-rt-h"><span>Mes routines du jour</span><b>${done}/${n}${st ? ` · 🔥 ${st} j` : ''}</b></div>
-    <div class="hx-rt">${h.routines.map((r, i) => `<button class="${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="ck">${today.r.includes(i) ? '✓' : ''}</span>${esc(r)}</button>`).join('')}</div>
-    <button class="hx-home" data-a="h-home">💡 Comment faire à la maison ? ${I.chev}</button></div>`;
+  const h = H(), today = dayRec(), done = today.r.length, n = h.routines.length, z = db.season || {};
+  const days = Math.max(0, dayN(isoDay(), h.deadline)), st = streak(), w = planWeek(), theme = MONTH_THEME[new Date().getMonth()];
+  const m = h.goal.match(/^(.*?)\s+le\s+(.+)$/) || [null, h.goal, ''];
+  const box = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+  return `<div class="ob"><div class="ob-k"><span>Mon objectif</span><button data-a="harada">S${w.n} / ${w.N}</button></div>
+    <div class="ob-t">${esc(m[1])}</div><div class="ob-s">${m[2] ? `Le ${esc(m[2])}.` : ''}</div>
+    <div class="ob-boxes">${box(z.index != null && z.index !== '' ? String(z.index).replace('.', ',') : '—', 'Index actuel')}${box(z.goal != null && z.goal !== '' ? String(z.goal).replace('.', ',') : '—', 'Objectif')}${box('J-' + days, Math.ceil(days / 7) + ' semaines')}</div>
+    ${theme ? `<p class="ob-p"><b>Ce mois :</b> ${esc(theme)}. Chaque séance prépare le jour J.</p>` : ''}
+    <div class="ob-rt-h"><span>Mes routines du jour</span><span>${done}/${n}${st ? ` · 🔥 ${st} j` : ''}</span></div>
+    <div class="ob-rt">${h.routines.map((r, i) => `<button class="${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="ck">${today.r.includes(i) ? '✓' : ''}</span>${esc(r)}</button>`).join('')}</div>
+    <div class="ob-links"><button data-a="h-home">Comment faire à la maison ?</button><button data-a="harada">Voir les phases de mon plan</button></div></div>`;
 }
 
 /* Écran principal */
@@ -131,9 +174,10 @@ function vHarada() {
   const blocks = [0, 1, 2, 3, 'c', 4, 5, 6, 7].map((k) => k === 'c'
     ? `<div class="hb center"><b>${esc(h.goal)}</b><span>${fmtDay(h.deadline, { month: 'short', year: 'numeric' })}</span></div>`
     : `<button class="hb" data-a="h-pillar" data-i="${k}">${ring(pillarPct(h.pillars[k]), 46, 4)}<b>${esc(h.pillars[k].name)}</b><span>${h.pillars[k].actions.filter((a) => a.done).length}/8</span></button>`).join('');
-  return `<header class="lt"><div><button class="back-link" data-a="tab" data-t="train">‹ Entraînement</button><div class="eyebrow">Méthode Harada</div><h1>Mon objectif</h1></div><button class="icon-btn" data-a="h-edit" aria-label="Modifier">${I.gear}</button></header>
+  return `<header class="lt"><div><button class="back-link" data-a="tab" data-t="train">‹ Entraînement</button><div class="eyebrow">Méthode Harada</div><h1>Mon objectif</h1></div><div style="display:flex;gap:10px;align-items:center"><span class="hd-badge">S${planWeek().n} / ${planWeek().N}</span><button class="icon-btn" data-a="h-edit" aria-label="Modifier">${I.gear}</button></div></header>
     <div class="hx-goal"><div class="hx-g">${esc(h.goal)}</div><div class="hx-d">${days > 0 ? `Encore <b>${days}</b> jours · ${fmtDay(h.deadline, { day: 'numeric', month: 'long', year: 'numeric' })}` : 'Échéance atteinte : fixez le prochain objectif'}</div>${idx}
       <div class="hx-why"><small>Pourquoi</small>${esc(h.why)}</div></div>
+    ${phasesHTML()}
     <div class="card pad mt week"><div class="wk-top"><b>Cette semaine</b><span class="pill acc">${weekPlan().text}</span></div>
       ${MONTH_THEME[new Date().getMonth()] ? `<div class="wk-theme">Thème du mois : <b>${MONTH_THEME[new Date().getMonth()]}</b></div>` : ''}
       <ul><li><b>Séance 1 · 1 h 30</b> au practice${weekPlan().mon ? ' (lundi)' : ''} : 10 min pieds joints au wedge, 40 min sur le thème du mois, 20 min de parcours imaginé, 10 min de meilleure sensation, 10 min de notes</li>
