@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f0e4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tempo">
+<title>Entraîneur Tempo</title>
+<meta name="description" content="Minuteur de swing : un son pour la montée, un son pour descendre, un son pour claquer la balle.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&family=Archivo+Black&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap">
+<style>
+/* Reprend les codes de « Mon Golf » : vert sapin, fairway, sable, crème, rouge drapeau,
+   traits épais, ombres pleines. Un seul thème clair, comme l'appli. */
+:root{color-scheme:light;--ink:#143a28;--ink2:#1f5c3e;--bg:#f4f0e4;--card:#fffdf7;--text2:#56645a;
+  --fairway:#cfe3a6;--sand:#e6d8b5;--red:#c8402f;--b:2px solid var(--ink);--hard:6px 6px 0 var(--ink);--hard-s:4px 4px 0 var(--ink);
+  --black:"Archivo Black","Archivo",-apple-system,sans-serif;--read:"Newsreader","New York",Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 "Archivo",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-tap-highlight-color:transparent;
+  padding:calc(16px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+main{max-width:460px;margin:0 auto;display:grid;gap:18px}
+h1{font:400 30px/1.02 var(--black);text-transform:uppercase;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+
+.stage{background:linear-gradient(160deg,var(--ink2),var(--ink));color:var(--card);border:var(--b);box-shadow:6px 6px 0 var(--sand),6px 6px 0 2px var(--ink);padding:10px}
+.stage svg{display:block;width:100%;height:auto;max-height:46vh}
+.stage text{font-family:var(--black);text-transform:uppercase;text-anchor:middle;fill:var(--card)}
+#word{font-size:30px}
+#info{font-family:"Archivo",sans-serif;font-weight:700;font-size:14px;text-transform:none;fill:var(--sand)}
+
+.go{min-height:64px;background:var(--ink2);color:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--hard-s);font:400 22px/1 var(--black);text-transform:uppercase}
+.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.go.on{background:var(--red)}
+
+.sounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sounds button{background:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--hard-s);padding:12px 4px;display:grid;gap:4px;justify-items:center}
+.sounds b{font:400 15px/1.1 var(--black);text-transform:uppercase}
+.sounds span{font-size:13px;color:var(--text2);font-weight:600}
+.sounds button.lit{background:var(--fairway)}
+.sounds button.lit:last-child{background:var(--red);color:var(--card)}
+.sounds button.lit:last-child span{color:var(--card)}
+
+.set{display:grid;gap:7px}
+.set>span{font-weight:800;font-size:14px}
+.seg{display:flex;background:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--hard-s);overflow:hidden}
+.seg button{flex:1;min-height:46px;border:0;background:none;font-weight:800;font-size:14px;padding:4px 2px}
+.seg button+button{border-left:2px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--fairway)}
+.seg button:focus-visible{outline-offset:-5px}
+.foot{font:400 15px/1.45 var(--read);color:var(--text2);margin:0}
+.foot a{color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+  <h1>Tempo</h1>
+
+  <div class="stage">
+    <svg viewBox="0 0 320 270" role="img" aria-label="Trajectoire du club : montée, sommet, descente, impact">
+      <path id="arc" fill="none" stroke="#e6d8b5" stroke-opacity=".35" stroke-width="12" stroke-linecap="round"/>
+      <path id="fill" fill="none" stroke="#cfe3a6" stroke-width="12" stroke-linecap="round"/>
+      <path d="M40 252H280" stroke="#cfe3a6" stroke-width="4" stroke-linecap="round"/>
+      <circle id="ball" cx="160" cy="241" r="9" fill="#fffdf7"/>
+      <circle id="club" r="13" fill="#c8402f" stroke="#fffdf7" stroke-width="4"/>
+      <text id="word" x="160" y="132">Prêt ?</text>
+      <text id="info" x="160" y="158"></text>
+    </svg>
+  </div>
+
+  <button class="go" id="go">Démarrer</button>
+
+  <div class="sounds" aria-label="Écouter les trois sons">
+    <button data-s="0"><b>Monte</b><span>élastique tendu</span></button>
+    <button data-s="1"><b>Descends</b><span>cloche</span></button>
+    <button data-s="2"><b>Claque</b><span>élastique lâché</span></button>
+  </div>
+
+  <div class="set"><span>Type de coup</span><div class="seg" id="game"></div></div>
+  <div class="set"><span>Vitesse</span><div class="seg" id="speed"></div></div>
+  <div class="set"><span>Pause entre deux swings</span><div class="seg" id="gap"></div></div>
+
+  <p class="foot">Grand jeu : la montée dure 3 fois la descente. Petit jeu : 2 fois. Source : <a href="https://tourtempo.com/blogs/tips/what-the-numbers-mean" target="_blank" rel="noopener">Tour Tempo</a> (grand jeu) et <a href="https://tourtempo.com/pages/tour-tempo-app" target="_blank" rel="noopener">son application</a> (petit jeu).</p>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const nf = v => v.toLocaleString('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// durées en images vidéo à 30 images par seconde : [montée, descente]
+const TEMPO = {
+  long:  {rapide: [21, 7], moyen: [24, 8], lent: [27, 9]},
+  court: {rapide: [14, 7], moyen: [16, 8], lent: [18, 9]}
+};
+const KEY = 'tempo-simple-v1';
+const st = {game: 'long', speed: 'moyen', gap: 6};
+try {
+  const s = JSON.parse(localStorage.getItem(KEY)) || {};
+  if (TEMPO[s.game]) st.game = s.game;
+  if (TEMPO.long[s.speed]) st.speed = s.speed;
+  if ([4, 6, 10].includes(s.gap)) st.gap = s.gap;
+} catch (e) {}
+const times = () => { const [u, d] = TEMPO[st.game][st.speed]; return {up: u / 30, down: d / 30}; };
+
+/* réglages */
+function seg(id, opts) {
+  $(id).innerHTML = opts.map(([v, l]) => `<button data-v="${v}" aria-pressed="${String(st[id]) === String(v)}">${l}</button>`).join('');
+  $(id).onclick = e => {
+    const b = e.target.closest('button'); if (!b) return;
+    st[id] = id === 'gap' ? +b.dataset.v : b.dataset.v;
+    for (const x of $(id).children) x.setAttribute('aria-pressed', x === b);
+    try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+    if (!run) idle();
+  };
+}
+
+/* dessin : le club part de la balle, monte, puis revient par le même arc */
+const CX = 160, CY = 130, R = 105, SWEEP = 235;
+const pt = p => { const a = (90 + p * SWEEP) * Math.PI / 180; return [CX + R * Math.cos(a), CY + R * Math.sin(a)]; };
+const path = p => { const [x, y] = pt(p), [x0, y0] = pt(0); return `M${x0} ${y0}A${R} ${R} 0 ${p * SWEEP > 180 ? 1 : 0} 1 ${x} ${y}`; };
+$('arc').setAttribute('d', path(1));
+function pose(p, word, info, lit) {
+  const [x, y] = pt(p);
+  $('club').setAttribute('cx', x); $('club').setAttribute('cy', y);
+  $('fill').setAttribute('d', p > .002 ? path(p) : '');
+  if ($('word').textContent !== word) $('word').textContent = word;
+  if ($('info').textContent !== info) $('info').textContent = info;
+  document.querySelectorAll('.sounds button').forEach((b, i) => b.classList.toggle('lit', i === lit));
+}
+const idle = () => { const t = times(); pose(0, 'Prêt ?', `${nf(t.up)} s, puis ${nf(t.down)} s`, -1); };
+
+/* sons */
+let ctx;
+async function audio() {
+  if (!ctx) {
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}  // iPhone : jouer même en mode silencieux
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  await ctx.resume();
+}
+function osc(out, type, f0, f1, t, dur, vol, sustain) {
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (sustain ? .03 : .004));
+  if (sustain) g.gain.setValueAtTime(vol, t + dur - .04);
+  g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(out); o.start(t); o.stop(t + dur + .02);
+}
+/* élastique qu'on tend : grincements de plus en plus serrés et aigus, plus une tension qui monte */
+function stretch(rate, dur) {
+  const n = Math.floor(rate * dur), d = new Float32Array(n);
+  let y1 = 0, y2 = 0, next = 0, ph = 0;
+  for (let i = 0; i < n; i++) {
+    const p = i / n, f = 450 + 1150 * p * p, bw = .985;
+    let x = 0;
+    if (i >= next) { x = .6 + Math.random() * .4; next = i + rate / (38 + 110 * p) * (.75 + Math.random() * .5); }
+    const y = x + 2 * bw * Math.cos(2 * Math.PI * f / rate) * y1 - bw * bw * y2; y2 = y1; y1 = y;
+    ph += (170 + 330 * p * p) / rate;
+    const tone = Math.sin(2 * Math.PI * ph) + .5 * Math.sin(4 * Math.PI * ph);
+    d[i] = Math.tanh((y * .3 + tone * .16) * (.5 + .9 * p)) * Math.min(1, i / rate / .02, (n - i) / rate / .012);
+  }
+  return d;
+}
+/* élastique qu'on lâche : claquement sec, puis vibration qui retombe */
+function snap(rate) {
+  const n = Math.floor(rate * .42), d = new Float32Array(n);
+  let ph = 0;
+  for (let i = 0; i < n; i++) {
+    const t = i / rate;
+    ph += (190 + 800 * Math.exp(-t / .03)) * (1 + .07 * Math.sin(2 * Math.PI * 24 * t)) / rate;
+    const a = 2 * Math.PI * ph, twang = Math.sin(a) + .6 * Math.sin(2 * a) + .4 * Math.sin(3 * a) + .25 * Math.sin(5 * a);
+    d[i] = Math.tanh((Math.random() * 2 - 1) * 2.2 * Math.exp(-t / .009) + twang * .9 * Math.exp(-t / .085)) * .95 * Math.min(1, (n - i) / rate / .02);
+  }
+  return d;
+}
+const made = {};
+function play(out, t, key, make) {
+  if (!made[key]) { const d = make(ctx.sampleRate); made[key] = ctx.createBuffer(1, d.length, ctx.sampleRate); made[key].getChannelData(0).set(d); }
+  const s = ctx.createBufferSource(); s.buffer = made[key]; s.connect(out); s.start(t);
+}
+const SOUND = [
+  (out, t, up) => play(out, t, 'tend' + up, r => stretch(r, up - .01)),                                // montée
+  (out, t) => { osc(out, 'sine', 1568, 1560, t, .2, .6); osc(out, 'sine', 3136, 3120, t, .12, .2); },  // sommet : cloche
+  (out, t) => play(out, t, 'lache', snap)                                                             // impact
+];
+
+/* minuteur */
+let run = null;
+function add(r) {
+  const {up, down} = times(), t = r.next;
+  SOUND[0](r.out, t, up); SOUND[1](r.out, t + up); SOUND[2](r.out, t + up + down);
+  r.list.push({t, up, down}); r.next = t + up + down + st.gap;
+}
+const plan = r => { while (r.next < ctx.currentTime + 1.5) add(r); };   // en avance sur l'horloge audio
+function frame(r) {
+  if (run !== r) return;
+  const now = ctx.currentTime - (ctx.outputLatency || 0);
+  while (r.list.length > 1 && now > r.list[0].t + r.list[0].up + r.list[0].down + .8) { r.list.shift(); r.count++; }
+  const s = r.list[0], e = now - s.t, end = s.up + s.down;
+  if (e < 0) pose(0, 'Prêt', `dans ${Math.ceil(-e)} s`, -1);
+  else if (e < s.up) pose(Math.sin(e / s.up * Math.PI / 2), 'Monte', '', 0);
+  else if (e < end) pose(1 - ((e - s.up) / s.down) ** 2, 'Descends', '', 1);
+  else if (e < end + .8) pose(0, 'Claque !', `swing ${r.count + 1}`, 2);
+  else pose(0, 'Prêt', `dans ${Math.max(1, Math.ceil(r.next - now))} s`, -1);
+  requestAnimationFrame(() => frame(r));
+}
+async function start() {
+  const r = run = {list: [], count: 0};
+  $('go').textContent = 'Arrêter'; $('go').classList.add('on');
+  try { await audio(); } catch (e) { if (run === r) { stop(); $('info').textContent = 'Son indisponible ici'; } return; }
+  if (run !== r) return;
+  r.out = ctx.createGain(); r.out.connect(ctx.destination);
+  r.next = ctx.currentTime + 3;          // 3 s pour se placer
+  r.timer = setInterval(() => plan(r), 200);
+  add(r);
+  frame(r);
+  try { const w = await navigator.wakeLock.request('screen'); if (run === r) r.wake = w; else w.release(); } catch (e) {}
+}
+function stop() {
+  const r = run; run = null; if (!r) return;
+  clearInterval(r.timer); if (r.out) r.out.disconnect(); if (r.wake) r.wake.release().catch(() => {});
+  $('go').textContent = 'Démarrer'; $('go').classList.remove('on'); idle();
+}
+$('go').onclick = () => run ? stop() : start();
+document.querySelectorAll('.sounds button').forEach((b, i) => b.onclick = async () => {
+  if (run) return;
+  try { await audio(); SOUND[i](ctx.destination, ctx.currentTime + .05, times().up); } catch (e) {}
+});
+
+seg('game', [['long', 'Grand jeu'], ['court', 'Petit jeu']]);
+seg('speed', [['rapide', 'Rapide'], ['moyen', 'Moyen'], ['lent', 'Lent']]);
+seg('gap', [[4, '4 s'], [6, '6 s'], [10, '10 s']]);
+idle();
+}
+</script>
+</body>
+</html>
