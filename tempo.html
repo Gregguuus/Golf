@@ -36,7 +36,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
 .sounds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .sounds button{background:var(--card);border:var(--b);border-radius:12px;box-shadow:var(--hard-s);padding:12px 4px;display:grid;gap:4px;justify-items:center}
-.sounds b{font:400 15px/1.1 var(--black);text-transform:uppercase}
+.sounds b{font:400 min(15px,3.7vw)/1.1 var(--black);text-transform:uppercase}
 .sounds span{font-size:13px;color:var(--text2);font-weight:600}
 .sounds button.lit{background:var(--fairway)}
 .sounds button.lit:last-child{background:var(--red);color:var(--card)}
@@ -73,7 +73,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 
   <div class="sounds" aria-label="Écouter les trois sons">
     <button data-s="0"><b>Monte</b><span>élastique tendu</span></button>
-    <button data-s="1"><b>Descends</b><span>cloche</span></button>
+    <button data-s="1"><b>Descends</b><span>sifflet aigu</span></button>
     <button data-s="2"><b>Claque</b><span>élastique lâché</span></button>
   </div>
 
@@ -152,13 +152,13 @@ function stretch(rate, dur) {
   const n = Math.floor(rate * dur), d = new Float32Array(n);
   let y1 = 0, y2 = 0, next = 0, ph = 0;
   for (let i = 0; i < n; i++) {
-    const p = i / n, f = 450 + 1150 * p * p, bw = .985;
+    const p = i / n, f = 320 + 480 * p * p, bw = .98;
     let x = 0;
-    if (i >= next) { x = .6 + Math.random() * .4; next = i + rate / (38 + 110 * p) * (.75 + Math.random() * .5); }
+    if (i >= next) { x = .6 + Math.random() * .4; next = i + rate / (18 + 50 * p) * (.75 + Math.random() * .5); }
     const y = x + 2 * bw * Math.cos(2 * Math.PI * f / rate) * y1 - bw * bw * y2; y2 = y1; y1 = y;
-    ph += (170 + 330 * p * p) / rate;
+    ph += (130 + 170 * p * p) / rate;
     const tone = Math.sin(2 * Math.PI * ph) + .5 * Math.sin(4 * Math.PI * ph);
-    d[i] = Math.tanh((y * .3 + tone * .16) * (.5 + .9 * p)) * Math.min(1, i / rate / .02, (n - i) / rate / .012);
+    d[i] = .6 * Math.tanh((y * .42 + tone * .09) * (.5 + .9 * p)) * Math.min(1, i / rate / .02, (n - i) / rate / .012);
   }
   return d;
 }
@@ -168,9 +168,9 @@ function snap(rate) {
   let ph = 0;
   for (let i = 0; i < n; i++) {
     const t = i / rate;
-    ph += (190 + 800 * Math.exp(-t / .03)) * (1 + .07 * Math.sin(2 * Math.PI * 24 * t)) / rate;
+    ph += (130 + 420 * Math.exp(-t / .025)) * (1 + .07 * Math.sin(2 * Math.PI * 24 * t)) / rate;
     const a = 2 * Math.PI * ph, twang = Math.sin(a) + .6 * Math.sin(2 * a) + .4 * Math.sin(3 * a) + .25 * Math.sin(5 * a);
-    d[i] = Math.tanh((Math.random() * 2 - 1) * 2.2 * Math.exp(-t / .009) + twang * .9 * Math.exp(-t / .085)) * .95 * Math.min(1, (n - i) / rate / .02);
+    d[i] = Math.tanh((Math.random() * 2 - 1) * 4 * Math.exp(-t / .022) + twang * 1.1 * Math.exp(-t / .07)) * .95 * Math.min(1, (n - i) / rate / .02);
   }
   return d;
 }
@@ -180,9 +180,9 @@ function play(out, t, key, make) {
   const s = ctx.createBufferSource(); s.buffer = made[key]; s.connect(out); s.start(t);
 }
 const SOUND = [
-  (out, t, up) => play(out, t, 'tend' + up, r => stretch(r, up - .01)),                                // montée
-  (out, t) => { osc(out, 'sine', 1568, 1560, t, .2, .6); osc(out, 'sine', 3136, 3120, t, .12, .2); },  // sommet : cloche
-  (out, t) => play(out, t, 'lache', snap)                                                             // impact
+  (out, t, up) => play(out, t, 'tend' + up, r => stretch(r, up - .08)),   // montée : grave et grinçant, puis un court silence
+  (out, t) => osc(out, 'sine', 2800, 1500, t, times().down - .05, .4, true),      // descente : sifflement aigu et pur
+  (out, t) => play(out, t, 'lache', snap)                              // impact : fort, sec et large
 ];
 
 /* minuteur */
