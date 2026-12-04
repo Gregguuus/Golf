@@ -120,6 +120,7 @@ async function analyseSwing(blob, t0, t1, prog) {
   }
   if (frames.length < 10) throw new Error('corps non détecté');
   const r = measure(frames, (v.videoWidth || 16) / (v.videoHeight || 9));
+  r.frames = frames.map((f) => ({ t: +f.t.toFixed(3), p: f.p.map((q) => ({ x: +q.x.toFixed(4), y: +q.y.toFixed(4) })) }));
   r.keys = await keyShots(v, frames, r);
   URL.revokeObjectURL(v.src);
   return r;
@@ -175,6 +176,7 @@ async function keyShots(v, F, r) {
     const f = F[i]; v.currentTime = f.t; await new Promise((res) => { const d = () => { v.removeEventListener('seeked', d); res(); }; v.addEventListener('seeked', d); setTimeout(d, 500); });
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
     try { x.drawImage(v, 0, 0, W, Hh); } catch {}
+    if (typeof PRO !== 'undefined' && PRO[k]) drawPose(x, ghostPts(PRO[k], f.p, W, Hh, r.mirror ??= ghostMirror(F, r.t)), 'rgba(120,255,170,.95)', 2.5, [6, 4]); // le pro, en vert pointillé
     x.strokeStyle = '#ffd23f'; x.lineWidth = 3; x.lineCap = 'round';
     bones.forEach(([a, b]) => { x.beginPath(); x.moveTo(f.p[a].x * W, f.p[a].y * Hh); x.lineTo(f.p[b].x * W, f.p[b].y * Hh); x.stroke(); });
     x.fillStyle = '#ff5a52'; [15, 16, 0].forEach((j) => { x.beginPath(); x.arc(f.p[j].x * W, f.p[j].y * Hh, 4, 0, 7); x.fill(); });
@@ -227,10 +229,22 @@ function aiHTML(ai) {
     ${ai.keys ? `<div class="c-keys">${['adresse', 'haut', 'impact', 'finish', 'trajet'].filter((k) => ai.keys[k]).map((k) => [k === 'trajet' ? 'trajet des mains' : k, ai.keys[k]]).map(([k, u]) => `<figure><img src="${u}" alt=""><figcaption>${k}</figcaption></figure>`).join('')}</div>` : ''}
     <div class="c-items">${ai.items.map((x) => `<div class="c-it ${x.ok ? 'ok' : 'ko'}"><i>${x.ok ? '✓' : '!'}</i><div><b>${esc(x.titre)} : ${esc(x.valeur)}</b><span>${esc(x.conseil)}${!x.ok && x.drill && P.find((p) => p.id === x.drill) ? ` → exercice « ${esc(P.find((p) => p.id === x.drill).titre)} »` : ''}</span></div></div>`).join('')}</div>`;
 }
-function showResult(s) {
-  let n = cset().pause; C.series.push(s.ai); speakResult(s.ai);
+/* Revoir le swing au ralenti, avec le fantôme du pro par-dessus */
+function showCompare(s) {
+  clearInterval(C.timer); const url = URL.createObjectURL(s.blob);
+  coachUI(`<div class="c-cmp"><div class="c-res-h"><b>Vous et le pro</b><span><i class="lg y"></i>vous · <i class="lg g"></i>le pro (silhouette de référence)</span></div>
+    <div class="c-vid"><video id="cv" src="${url}" playsinline muted autoplay loop></video><canvas id="cv-g" data-on="1"></canvas></div>
+    <div class="seg" id="cv-rate">${[[0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.25 ? 'on' : ''}">${l}</button>`).join('')}</div>
+    <p class="c-tip">Regardez surtout le haut de la montée (où vont les mains) et le finish (où va la poitrine).</p>
+    <div class="c-btns"><button data-a="c-back" class="go">Retour</button></div></div>`);
+  const v = $('#cv'); v.playbackRate = 0.25; v.onloadedmetadata = () => { v.playbackRate = 0.25; if (s.ai.t) v.currentTime = Math.max(0, s.ai.t.start - 0.4); };
+  $$('#cv-rate button').forEach((b) => (b.onclick = () => { v.playbackRate = +b.dataset.v; $$('#cv-rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
+  C.stopGhost = ghostOverlay(v, $('#cv-g'), s.ai); C.cmpUrl = url; C.cmpFrom = s;
+}
+function showResult(s, again = false) {
+  let n = cset().pause; C.last = s; if (!again) { C.series.push(s.ai); speakResult(s.ai); }
   coachUI(`<div class="c-res"><div class="c-res-h"><b>Swing ${C.n}</b><span>filmé à ${s.fps} i/s · enregistré dans Mes swings</span></div>${aiHTML(s.ai)}</div>
-    <div class="c-next"><span id="c-cd">Prochain swing dans ${n} s</span><div class="c-btns"><button data-a="c-pause">Pause</button><button data-a="c-next" class="go">Swing suivant</button><button data-a="c-stop">Terminer</button></div></div>`);
+    <div class="c-next"><span id="c-cd">Prochain swing dans ${n} s</span><div class="c-btns">${s.ai && s.ai.frames ? '<button data-a="c-cmp">👻 Revoir avec le pro</button>' : ''}<button data-a="c-pause">Pause</button><button data-a="c-next" class="go">Swing suivant</button><button data-a="c-stop">Terminer</button></div></div>`);
   C.timer = setInterval(() => { if (!C.on) return clearInterval(C.timer); n--; const e = $('#c-cd'); if (e) e.textContent = `Prochain swing dans ${n} s`; if (n <= 0) { clearInterval(C.timer); coachLoop(); } }, 1000);
 }
 Object.assign(A, {
@@ -244,6 +258,8 @@ Object.assign(A, {
     coachSay(`Fin de la série. Note moyenne ${avg} sur 100.`);
   },
   'c-close': () => coachClose(),
+  'c-cmp': () => { const s = C.last; if (s) showCompare(s); },
+  'c-back': () => { C.stopGhost && C.stopGhost(); URL.revokeObjectURL(C.cmpUrl); if (C.on && C.last) showResult(C.last, true); else coachClose(); },
   'c-voice': () => { const s = cset(); s.voice = s.voice === false; save(); render(); },
   'c-next': () => { clearInterval(C.timer); coachLoop(); },
   'c-pause': (b) => { clearInterval(C.timer); b.textContent = 'En pause'; b.disabled = true; const e = $('#c-cd'); if (e) e.textContent = 'En pause : touchez « Swing suivant » quand vous êtes prêt'; },
