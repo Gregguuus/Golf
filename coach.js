@@ -119,12 +119,15 @@ async function analyseSwing(blob, t0, t1, prog) {
     prog && prog((t - a) / (b - a));
   }
   if (frames.length < 10) throw new Error('corps non détecté');
-  const r = measure(frames);
+  const r = measure(frames, (v.videoWidth || 16) / (v.videoHeight || 9));
   r.keys = await keyShots(v, frames, r);
   URL.revokeObjectURL(v.src);
   return r;
 }
-function measure(F) {
+function measure(F0, ar = 1) {
+  // Tout est mesuré par rapport aux pieds et à la taille du corps : si l'iPhone bouge (filmé à la main), les mesures restent justes.
+  const F = F0.map((f) => { const p = f.p.map((q) => ({ x: q.x * ar, y: q.y })), ax = (p[27].x + p[28].x) / 2, ay = (p[27].y + p[28].y) / 2, h = Math.abs(ay - p[0].y) || 0.5;
+    return { t: f.t, p: p.map((q) => ({ x: (q.x - ax) / h, y: (q.y - ay) / h })) }; });
   const mid = (p, i, j) => ({ x: (p[i].x + p[j].x) / 2, y: (p[i].y + p[j].y) / 2 });
   const hand = F.map((f) => mid(f.p, L.lw, L.rw)), body = F.map((f) => Math.abs(mid(f.p, L.la, L.ra).y - f.p[L.nose].y) || 0.5);
   const H = body.slice(0, 6).reduce((s, x) => s + x, 0) / Math.min(6, body.length); // taille du corps à l'écran
