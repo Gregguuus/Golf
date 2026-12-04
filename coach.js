@@ -35,7 +35,7 @@ function coachClose() {
 function beepC(f = 880, d = .15) { try { const A = (C.ac ||= new (window.AudioContext || window.webkitAudioContext)()); const o = A.createOscillator(), g = A.createGain(); o.frequency.value = f; o.connect(g); g.connect(A.destination); const t = A.currentTime; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.35, t + .02); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d + .05); } catch {} }
 
 async function coachStart() {
-  C.on = true; C.cancel = false; C.n = 0;
+  C.on = true; C.cancel = false; C.n = 0; C.series = [];
   try { (C.ac ||= new (window.AudioContext || window.webkitAudioContext)()).resume(); } catch {} // débloque le son pendant le toucher (iPhone)
   poseModel().catch(() => {}); // le modèle se charge pendant le premier compte à rebours
   coachLoop();
@@ -178,9 +178,44 @@ async function keyShots(v, F, r) {
     x.strokeStyle = '#ffd23f'; x.lineWidth = 3; x.lineCap = 'round';
     bones.forEach(([a, b]) => { x.beginPath(); x.moveTo(f.p[a].x * W, f.p[a].y * Hh); x.lineTo(f.p[b].x * W, f.p[b].y * Hh); x.stroke(); });
     x.fillStyle = '#ff5a52'; [15, 16, 0].forEach((j) => { x.beginPath(); x.arc(f.p[j].x * W, f.p[j].y * Hh, 4, 0, 7); x.fill(); });
+    if (k === 'haut') out.haut = c.toDataURL('image/jpeg', 0.7);
+    if (k === 'haut') { // trajet complet des mains : montée en jaune, descente en rouge
+      const hp = (g) => ({ x: ((g.p[15].x + g.p[16].x) / 2) * W, y: ((g.p[15].y + g.p[16].y) / 2) * Hh });
+      [[r.idx.start, r.idx.top, '#ffd23f'], [r.idx.top, r.idx.fin, '#ff5a52']].forEach(([a, b, col]) => {
+        x.strokeStyle = col; x.lineWidth = 3; x.setLineDash([]); x.beginPath();
+        for (let j = a; j <= b; j++) { const q = hp(F[j]); if (j === a) x.moveTo(q.x, q.y); else x.lineTo(q.x, q.y); } x.stroke(); });
+      out.trajet = c.toDataURL('image/jpeg', 0.7); continue;
+    }
     out[k] = c.toDataURL('image/jpeg', 0.7);
   }
   return out;
+}
+
+/* ---------- Voix du coach : la note et le conseil principal, à voix haute ---------- */
+function coachSay(text) {
+  if (cset().voice === false || !window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'fr-FR'; const v = typeof frVoice === 'function' && frVoice(); if (v) u.voice = v; u.rate = 1.02; speechSynthesis.speak(u); } catch {}
+}
+function speakResult(ai) {
+  if (!ai || ai.err) return coachSay(`Swing ${C.n} : je n'ai pas bien vu votre corps. Mettez-vous en entier dans l'image.`);
+  const bad = ai.items.filter((x) => !x.ok), tempo = ai.tempo ? ` Tempo ${ai.tempo.toFixed(1).replace('.', ',')} pour 1.` : '';
+  const prev = C.series.length > 1 ? C.series[C.series.length - 2] : null, trend = prev && !prev.err ? (ai.score > prev.score ? ' Mieux que le précédent.' : ai.score < prev.score ? ' Un peu moins bien que le précédent.' : '') : '';
+  coachSay(`Swing ${C.n} : ${ai.score} sur 100.${trend}${tempo} ${bad.length ? `À travailler : ${bad[0].titre.toLowerCase()}. ${bad[0].conseil.split(':')[0].trim()}.` : 'Tout est bon, continuez comme ça.'}`);
+}
+
+/* ---------- Bilan de la série ---------- */
+function bilanHTML() {
+  const ok = C.series.filter((a) => a && !a.err); if (!ok.length) return '';
+  const avg = Math.round(ok.reduce((s, a) => s + a.score, 0) / ok.length), best = ok.reduce((b, a) => (a.score > b.score ? a : b)), bi = C.series.indexOf(best) + 1;
+  const tem = ok.filter((a) => a.tempo), tAvg = tem.length ? tem.reduce((s, a) => s + a.tempo, 0) / tem.length : null;
+  const freq = {}; ok.forEach((a) => a.items.filter((x) => !x.ok).forEach((x) => (freq[x.titre] = (freq[x.titre] || 0) + 1)));
+  const top = Object.entries(freq).sort((a, b) => b[1] - a[1])[0];
+  const max = Math.max(100, ...ok.map((a) => a.score));
+  return `<div class="c-res"><div class="c-res-h"><b>Bilan de la série</b><span>${C.series.length} swing${C.series.length > 1 ? 's' : ''} filmé${C.series.length > 1 ? 's' : ''}</span></div>
+    <div class="c-bil"><div><b>${avg}</b><span>note moyenne</span></div><div><b>${best.score}</b><span>meilleur (swing ${bi})</span></div><div><b>${tAvg ? tAvg.toFixed(1).replace('.', ',') : '—'}</b><span>tempo moyen</span></div></div>
+    <div class="c-prog">${C.series.map((a, i) => `<div><i style="height:${a && !a.err ? (a.score / max) * 100 : 4}%"></i><span>${i + 1}</span></div>`).join('')}</div>
+    ${top ? `<div class="c-it ko"><i>!</i><div><b>Ce qui revient le plus : ${esc(top[0].toLowerCase())}</b><span>${top[1]} swing${top[1] > 1 ? 's' : ''} sur ${ok.length}. C'est le point à travailler à la prochaine séance.</span></div></div>` : '<div class="c-it ok"><i>✓</i><div><b>Aucun défaut qui revient</b><span>Belle série !</span></div></div>'}
+    <div class="c-btns" style="margin-top:18px"><button data-a="c-close" class="go">Terminer</button></div></div>`;
 }
 
 /* ---------- Résultat, puis swing suivant ---------- */
@@ -189,18 +224,27 @@ function aiHTML(ai) {
   if (ai.err) return `<div class="c-err">Analyse impossible : ${esc(ai.err)}. Vérifiez que tout votre corps est dans l'image, face à l'iPhone.</div>`;
   const P = typeof PROGRAMME !== 'undefined' ? PROGRAMME : [];
   return `<div class="c-score"><b>${ai.score}</b><span>/100</span></div>
-    ${ai.keys ? `<div class="c-keys">${Object.entries(ai.keys).map(([k, u]) => `<figure><img src="${u}" alt=""><figcaption>${k}</figcaption></figure>`).join('')}</div>` : ''}
+    ${ai.keys ? `<div class="c-keys">${['adresse', 'haut', 'impact', 'finish', 'trajet'].filter((k) => ai.keys[k]).map((k) => [k === 'trajet' ? 'trajet des mains' : k, ai.keys[k]]).map(([k, u]) => `<figure><img src="${u}" alt=""><figcaption>${k}</figcaption></figure>`).join('')}</div>` : ''}
     <div class="c-items">${ai.items.map((x) => `<div class="c-it ${x.ok ? 'ok' : 'ko'}"><i>${x.ok ? '✓' : '!'}</i><div><b>${esc(x.titre)} : ${esc(x.valeur)}</b><span>${esc(x.conseil)}${!x.ok && x.drill && P.find((p) => p.id === x.drill) ? ` → exercice « ${esc(P.find((p) => p.id === x.drill).titre)} »` : ''}</span></div></div>`).join('')}</div>`;
 }
 function showResult(s) {
-  let n = cset().pause;
+  let n = cset().pause; C.series.push(s.ai); speakResult(s.ai);
   coachUI(`<div class="c-res"><div class="c-res-h"><b>Swing ${C.n}</b><span>filmé à ${s.fps} i/s · enregistré dans Mes swings</span></div>${aiHTML(s.ai)}</div>
     <div class="c-next"><span id="c-cd">Prochain swing dans ${n} s</span><div class="c-btns"><button data-a="c-pause">Pause</button><button data-a="c-next" class="go">Swing suivant</button><button data-a="c-stop">Terminer</button></div></div>`);
   C.timer = setInterval(() => { if (!C.on) return clearInterval(C.timer); n--; const e = $('#c-cd'); if (e) e.textContent = `Prochain swing dans ${n} s`; if (n <= 0) { clearInterval(C.timer); coachLoop(); } }, 1000);
 }
 Object.assign(A, {
   'c-start': () => coachStart(),
-  'c-stop': () => coachClose(),
+  'c-stop': () => {
+    const html = C.series && C.series.some((a) => a && !a.err) ? bilanHTML() : '';
+    if (!html) return coachClose();
+    C.on = false; clearInterval(C.timer); cancelAnimationFrame(C.raf); try { C.rec && C.rec.state !== 'inactive' && C.rec.stop(); } catch {}
+    C.stream?.getTracks().forEach((t) => t.stop()); C.stream = null; coachUI(html);
+    const avg = Math.round(C.series.filter((a) => a && !a.err).reduce((s, a, _, arr) => s + a.score / arr.length, 0));
+    coachSay(`Fin de la série. Note moyenne ${avg} sur 100.`);
+  },
+  'c-close': () => coachClose(),
+  'c-voice': () => { const s = cset(); s.voice = s.voice === false; save(); render(); },
   'c-next': () => { clearInterval(C.timer); coachLoop(); },
   'c-pause': (b) => { clearInterval(C.timer); b.textContent = 'En pause'; b.disabled = true; const e = $('#c-cd'); if (e) e.textContent = 'En pause : touchez « Swing suivant » quand vous êtes prêt'; },
   'c-wait': (b) => { cset().wait = +b.dataset.v; save(); render(); },
