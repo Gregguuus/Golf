@@ -755,6 +755,7 @@ function vSwing() {
         <div class="cc-w"><span>Compte à rebours</span>${[3, 5, 10].map((v) => `<button data-a="c-wait" data-v="${v}" class="${(db.settings.coach?.wait || 5) === v ? 'on' : ''}">${v} s</button>`).join('')}</div>
         <div class="cc-w"><span>Voix du coach</span><button data-a="c-voice" class="${db.settings.coach?.voice === false ? '' : 'on'}">${db.settings.coach?.voice === false ? 'Non' : 'Oui'}</button></div>
         <button class="btn" data-a="c-start">${I.cam}Démarrer la série</button></div>
+      <h2 class="sec">Mon pro de référence</h2><div id="pro-card">${proCardHTML()}</div>
       <h2 class="sec">Ou à la main</h2>`
     + `<label class="card slomo"><input type="file" id="swing-file" accept="video/*" hidden>
         <div class="slomo-badge">240<small>i/s</small></div>
@@ -765,6 +766,17 @@ function vSwing() {
     + `<h2 class="sec">Ou filmer ici</h2><div class="cam" id="cam">${S.cam ? '<video id="preview" playsinline muted autoplay></video>' : `<div class="ph">${I.cam}<div>Le navigateur filme au mieux en 60 à 240 i/s selon l'iPhone.<br>Pour un vrai 240 i/s, utilisez l'import ci-dessus.</div><button class="btn small" data-a="cam-on">Activer la caméra</button></div>`}
        ${S.cam ? `<div class="fps-badge">${S.camFps || '?'} i/s</div><button class="icon-btn close" data-a="cam-off" aria-label="Fermer">${I.x}</button><button class="shutter ${S.rec ? 'rec' : ''}" data-a="rec" aria-label="Enregistrer"></button>${S.rec ? '<div class="timer" id="timer">0:00</div>' : ''}` : ''}</div>`
     + `<h2 class="sec">Mes swings</h2><div class="group" id="swings">${swingsHTML()}</div>`;
+}
+function proCardHTML() {
+  const r = PR.rec;
+  if (r === undefined) { proGet().then(() => { const c = $('#pro-card'); if (c) c.innerHTML = proCardHTML(); }); return '<div class="group"><div class="empty">…</div></div>'; }
+  if (r) return `<div class="card pad pro-card"><div class="pro-ok">✓</div><div class="main"><div class="t">${esc(r.name || 'Mon pro')}</div><div class="s">Superposé en transparence sur chacun de vos swings analysés par le coach</div></div></div>
+    <div class="btns two"><label class="btn gray"><input type="file" id="pro-file" accept="video/*" hidden>Changer de pro</label><button class="btn danger" data-a="pro-del">Retirer</button></div>`;
+  return `<div class="card pad pro-card"><div class="main"><div class="t">Comparez-vous à un vrai pro</div>
+      <div class="s" style="white-space:normal">Importez une fois le ralenti d'un pro, filmé de face. L'appli le pose en transparence sur vos swings, à votre taille et à votre rythme.</div>
+      <ol class="pro-how"><li>Ouvrez le ralenti de <a href="https://commons.wikimedia.org/wiki/File:Suvichaya_Vinijchaitham_Golf_Swing_Slow_Mo_2026.webm" target="_blank" rel="noopener">Suvichaya Vinijchaitham (circuit LPGA, libre de droits)</a>, touchez « Télécharger », puis « Fichier original ».</li>
+      <li>Ou utilisez n'importe quel ralenti de pro de face enregistré sur votre iPhone.</li><li>Touchez ci-dessous et choisissez la vidéo.</li></ol></div></div>
+    <div class="btns"><label class="btn"><input type="file" id="pro-file" accept="video/*" hidden>Importer la vidéo du pro</label></div>`;
 }
 function swingsHTML() {
   return S.swings.map((s) => `<div class="row"><button class="ic" style="border:0;background:#111" data-a="play-swing" data-id="${s.id}">${I.play}</button><button class="main" style="border:0;background:none;text-align:left;padding:0;color:inherit" data-a="play-swing" data-id="${s.id}"><div class="t">${s.note ? esc(s.note) : `Swing du ${new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}${s.ai && s.ai.score != null ? ` · <span class="ai-sc">${s.ai.score}/100</span>` : ''}</div><div class="s">${new Date(s.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></button><button class="del" data-a="del-swing" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`).join('')
@@ -869,9 +881,9 @@ function sheetPlayer(id) {
   const s = S.swings.find((x) => x.id === id); if (!s) return;
   const url = URL.createObjectURL(s.blob);
   const fps = s.fps || 240; // un ralenti iPhone importé contient jusqu'à 240 images par seconde
-  const hasG = s.ai && s.ai.frames && typeof ghostOverlay === 'function';
+  const hasG = s.ai && s.ai.frames && typeof proOverlay === 'function';
   openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video>${hasG ? '<canvas id="pv-g" class="pv-g" data-on="1"></canvas>' : ''}</div>
-       ${hasG ? '<div class="btns"><button class="btn gray" id="pv-gt">👻 Pro superposé : oui</button></div><p class="foot" style="text-align:center"><b style="color:#c9a000">Jaune</b> : vous · <b style="color:#2f9a5c">vert pointillé</b> : silhouette de référence d\'un swing de pro</p>' : ''}
+       ${hasG ? '<div class="btns"><button class="btn gray" id="pv-gt">Pro superposé : oui</button></div><p class="foot" id="pv-gl" style="text-align:center"><b style="color:#c9a000">Jaune</b> : vous · <b style="color:#2f9a5c">vert</b> : votre pro, en transparence</p>' : ''}
        <div class="seg mt" id="rate">${[[0.0625, '×1/16'], [0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.125 ? 'on' : ''}">${l}</button>`).join('')}</div>
        <div class="btns two"><button class="btn gray" id="fb">‹ Image</button><button class="btn gray" id="ff">Image ›</button></div>
        <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>
@@ -880,7 +892,7 @@ function sheetPlayer(id) {
          <div class="field"><label>Date</label><input type="date" id="sw-date" value="${isoDay(new Date(s.date))}"></div></div>
        <div class="btns"><button class="btn" data-a="swing-save" data-id="${s.id}">Enregistrer la note</button></div>`, () => URL.revokeObjectURL(url));
   let stopG = null;
-  if (hasG) { stopG = ghostOverlay($('#pv'), $('#pv-g'), s.ai); $('#pv-gt').onclick = (e) => { const c = $('#pv-g'), on = c.dataset.on !== '1'; c.dataset.on = on ? '1' : '0'; e.target.textContent = `👻 Pro superposé : ${on ? 'oui' : 'non'}`; }; }
+  if (hasG) { stopG = proOverlay($('#pv'), $('#pv-g'), s.ai, (st) => { if (st === 'none' && $('#pv-gl')) $('#pv-gl').textContent = 'Ajoutez votre pro dans l\'onglet Swing → « Mon pro de référence » pour le voir ici.'; }); $('#pv-gt').onclick = (e) => { const c = $('#pv-g'), on = c.dataset.on !== '1'; c.dataset.on = on ? '1' : '0'; e.target.textContent = `Pro superposé : ${on ? 'oui' : 'non'}`; }; }
   const v = $('#pv'), setRate = (r) => { try { v.playbackRate = r; } catch { v.playbackRate = 0.25; } };
   setRate(0.125); v.onloadedmetadata = () => setRate(0.125);
   $$('#rate button').forEach((b) => (b.onclick = () => { setRate(+b.dataset.v); v.play(); $$('#rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
@@ -990,7 +1002,7 @@ async function saveSwing(blob, fps = 0) {
   try { const s = { id: uid(), date: new Date().toISOString(), blob, fps }; await vPut(s); await loadSwings(); toast('Swing enregistré'); sheetPlayer(s.id); }
   catch { toast('Espace insuffisant pour la vidéo'); }
 }
-async function loadSwings() { try { S.swings = (await vAll()).sort((a, b) => b.date.localeCompare(a.date)); } catch { S.swings = []; } if ($('#swings')) $('#swings').innerHTML = swingsHTML(); }
+async function loadSwings() { try { S.swings = (await vAll()).filter((x) => x.id !== 'pro-ref').sort((a, b) => b.date.localeCompare(a.date)); } catch { S.swings = []; } if ($('#swings')) $('#swings').innerHTML = swingsHTML(); }
 
 /* ================= Écran allumé & sauvegarde ================= */
 let wakeLock = null;
