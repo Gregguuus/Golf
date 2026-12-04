@@ -869,7 +869,9 @@ function sheetPlayer(id) {
   const s = S.swings.find((x) => x.id === id); if (!s) return;
   const url = URL.createObjectURL(s.blob);
   const fps = s.fps || 240; // un ralenti iPhone importé contient jusqu'à 240 images par seconde
-  openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video></div>
+  const hasG = s.ai && s.ai.frames && typeof ghostOverlay === 'function';
+  openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video>${hasG ? '<canvas id="pv-g" class="pv-g" data-on="1"></canvas>' : ''}</div>
+       ${hasG ? '<div class="btns"><button class="btn gray" id="pv-gt">👻 Pro superposé : oui</button></div><p class="foot" style="text-align:center"><b style="color:#c9a000">Jaune</b> : vous · <b style="color:#2f9a5c">vert pointillé</b> : silhouette de référence d\'un swing de pro</p>' : ''}
        <div class="seg mt" id="rate">${[[0.0625, '×1/16'], [0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.125 ? 'on' : ''}">${l}</button>`).join('')}</div>
        <div class="btns two"><button class="btn gray" id="fb">‹ Image</button><button class="btn gray" id="ff">Image ›</button></div>
        <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>
@@ -877,6 +879,8 @@ function sheetPlayer(id) {
        <div class="gh">Ma note</div><div class="group plain"><div class="field col"><textarea id="sw-note" placeholder="Ex. : sandwedge pieds joints, bon fouet">${esc(s.note || '')}</textarea></div>
          <div class="field"><label>Date</label><input type="date" id="sw-date" value="${isoDay(new Date(s.date))}"></div></div>
        <div class="btns"><button class="btn" data-a="swing-save" data-id="${s.id}">Enregistrer la note</button></div>`, () => URL.revokeObjectURL(url));
+  let stopG = null;
+  if (hasG) { stopG = ghostOverlay($('#pv'), $('#pv-g'), s.ai); $('#pv-gt').onclick = (e) => { const c = $('#pv-g'), on = c.dataset.on !== '1'; c.dataset.on = on ? '1' : '0'; e.target.textContent = `👻 Pro superposé : ${on ? 'oui' : 'non'}`; }; }
   const v = $('#pv'), setRate = (r) => { try { v.playbackRate = r; } catch { v.playbackRate = 0.25; } };
   setRate(0.125); v.onloadedmetadata = () => setRate(0.125);
   $$('#rate button').forEach((b) => (b.onclick = () => { setRate(+b.dataset.v); v.play(); $$('#rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
