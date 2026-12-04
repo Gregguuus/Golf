@@ -968,3 +968,9 @@ body { background: var(--bg); color: var(--ink); }
 .lg { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin: 0 4px; } .lg.y { background: #ffd23f; } .lg.g { background: repeating-linear-gradient(90deg, #78ffaa 0 5px, transparent 5px 8px); }
 .c-tip { font-family: var(--read); font-size: 15px; opacity: .85; margin: 0; }
 .coach .seg { box-shadow: none; border-color: var(--sand); } .coach .seg button { color: #fffdf7; } .coach .seg button.on { color: #111; }
+
+.pro-card { display: flex; gap: 12px; align-items: flex-start; } .pro-card .t { font-weight: 800; font-size: 17px; } .pro-card .s { color: var(--text2); font-size: 14px; font-family: var(--read); }
+.pro-ok { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--ink2); color: #fffdf7; display: grid; place-items: center; font-weight: 900; }
+.pro-how { font-family: var(--read); font-size: 15px; padding-left: 20px; margin: 10px 0 0; line-height: 1.45; } .pro-how a { color: var(--ink2); font-weight: 700; }
+label.btn { cursor: pointer; }
+.player video { position: relative; }
