@@ -9,7 +9,15 @@
 const PRO_ID = 'pro-ref';
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
 const PR = { rec: undefined, frames: null, prep: null };
-async function proGet() { if (PR.rec !== undefined) return PR.rec; try { PR.rec = (await vAll()).find((x) => x.id === PRO_ID) || null; } catch { PR.rec = null; } return PR.rec; }
+const PRO_BUILTIN = { name: 'Suvichaya Vinijchaitham (LPGA)', video: 'lib/pro/suvichaya.webm', data: 'lib/pro/suvichaya.json' };
+async function proGet() {
+  if (PR.rec !== undefined) return PR.rec;
+  try { PR.rec = (await vAll()).find((x) => x.id === PRO_ID) || null; } catch { PR.rec = null; }
+  if (!PR.rec) { // la pro fournie avec l'appli (vidéo libre de droits, déjà analysée)
+    try { const [blob, ai] = await Promise.all([fetch(PRO_BUILTIN.video).then((r) => r.blob()), fetch(PRO_BUILTIN.data).then((r) => r.json())]); PR.rec = { id: 'builtin', builtin: true, blob, ai, name: PRO_BUILTIN.name }; } catch { PR.rec = null; }
+  }
+  return PR.rec;
+}
 function drawPose(x, pts, col, w) {
   x.save(); x.strokeStyle = col; x.lineWidth = w; x.lineCap = 'round';
   BONES.forEach(([a, b]) => { if (!pts[a] || !pts[b]) return; x.beginPath(); x.moveTo(pts[a][0], pts[a][1]); x.lineTo(pts[b][0], pts[b][1]); x.stroke(); });
@@ -132,7 +140,7 @@ Object.assign(A, {
       closeSheet(); render(); toast('Pro enregistré : il apparaîtra sur vos swings');
     } catch (e) { st.textContent = `Analyse impossible : ${e.message || e}. Choisissez un passage où le pro est en entier dans l'image, de face.`; }
   },
-  'pro-del': async () => { if (!confirm('Retirer ce pro ?')) return; try { await vDel(PRO_ID); } catch {} PR.rec = null; PR.frames = null; PR.prep = null; render(); },
+  'pro-del': async () => { if (!confirm('Retirer ce pro ?')) return; try { await vDel(PRO_ID); } catch {} PR.rec = undefined; PR.frames = null; PR.prep = null; render(); },
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pro-file') { const f = e.target.files[0]; if (f) sheetProImport(f); e.target.value = ''; } });
 
