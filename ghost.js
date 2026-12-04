@@ -32,6 +32,25 @@ function warpT(t, u, p) {
   if (t <= u.fin) return seg(u.imp, u.fin, p.imp, p.fin);
   return p.fin;
 }
+/* Détection avec masque du corps (pour découper la silhouette du pro, sans son décor) */
+let segLm = null;
+async function segModel() {
+  if (segLm) return segLm;
+  const v = await import('./lib/mp/vision_bundle.mjs');
+  const files = await v.FilesetResolver.forVisionTasks(new URL('lib/mp/wasm', location.href).href);
+  const mk = (delegate) => v.PoseLandmarker.createFromOptions(files, { baseOptions: { modelAssetPath: new URL('lib/mp/pose_landmarker_lite.task', location.href).href, delegate }, runningMode: 'IMAGE', numPoses: 1, outputSegmentationMasks: true });
+  try { segLm = await mk('GPU'); } catch { segLm = await mk('CPU'); }
+  return segLm;
+}
+function cutout(c, seg) {
+  try {
+    const r = seg.detect(c), m = r.segmentationMasks && r.segmentationMasks[0]; if (!m) return null;
+    const a = m.getAsFloat32Array(), w = m.width, h = m.height, out = document.createElement('canvas'); out.width = c.width; out.height = c.height;
+    const x = out.getContext('2d'); x.drawImage(c, 0, 0); const img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) { const k = a[Math.floor((yy * h) / c.height) * w + Math.floor((xx * w) / c.width)]; d[(yy * c.width + xx) * 4 + 3] = Math.max(0, Math.min(255, (k - 0.25) * 400)); }
+    x.putImageData(img, 0, 0); m.close && m.close(); return out;
+  } catch { return null; }
+}
 /* Images du pro, extraites une fois (au plus 120) */
 async function proPrepare() {
   if (PR.frames) return PR.frames; if (PR.prep) return PR.prep;
@@ -45,6 +64,10 @@ async function proPrepare() {
       const f = all[i]; v.currentTime = f.t; await new Promise((r) => { const d = () => { v.removeEventListener('seeked', d); r(); }; v.addEventListener('seeked', d); setTimeout(d, 500); });
       const c = document.createElement('canvas'); c.width = W; c.height = H; try { c.getContext('2d').drawImage(v, 0, 0, W, H); } catch {}
       out.push({ t: f.t, c, p: f.p });
+    }
+    const seg = await segModel().catch(() => null);
+    if (seg) for (const o of out) o.cut = cutout(o.c, seg);
+    {
     }
     URL.revokeObjectURL(v.src);
     PR.frames = { list: out, W, H, ph, side: swingSide(rec.ai.frames, ph), name: rec.name || 'Mon pro' };
@@ -112,3 +135,71 @@ Object.assign(A, {
   'pro-del': async () => { if (!confirm('Retirer ce pro ?')) return; try { await vDel(PRO_ID); } catch {} PR.rec = null; PR.frames = null; PR.prep = null; render(); },
 });
 document.addEventListener('change', (e) => { if (e.target.id === 'pro-file') { const f = e.target.files[0]; if (f) sheetProImport(f); e.target.value = ''; } });
+
+
+/* ---------- Écran « Vous et le pro » ---------- */
+// Cadre stable autour d'un joueur : centré sur ses pieds, hauteur = 1,9 × sa taille (tête → chevilles) à l'adresse
+function frameOf(fr, ph, W, H, cur) { // taille fixée à l'adresse ; le cadre suit les pieds à chaque image (vidéo filmée à la main)
+  const f = near(fr, ph.start), bh = Math.abs(((f.p[27].y + f.p[28].y) / 2) * H - f.p[0].y * H) || H * 0.5, c = cur || f;
+  const ax = ((c.p[27].x + c.p[28].x) / 2) * W, ay = ((c.p[27].y + c.p[28].y) / 2) * H;
+  return { cx: ax, bottom: ay + bh * 0.12, h: bh * 1.75 };
+}
+function drawCrop(x, src, sw, sh, fr, dx, dy, dw, dh, mirror) { // dessine la source cadrée sur le joueur dans le rectangle (dx, dy, dw, dh)
+  const s = dh / fr.h, w = dw / s;
+  x.save(); x.beginPath(); x.rect(dx, dy, dw, dh); x.clip();
+  if (mirror) { x.translate(dx + dw, 0); x.scale(-1, 1); x.translate(-dx, 0); }
+  x.drawImage(src, fr.cx - w / 2, fr.bottom - fr.h, w, fr.h, dx, dy, dw, dh); x.restore();
+  return { s, ox: fr.cx - w / 2, oy: fr.bottom - fr.h };
+}
+function ptsIn(p, sw, sh, m, dx, dy, dw, mirror) {
+  const o = {}; IDX.forEach((j) => { let X = dx + (p[j].x * sw - m.ox) * m.s; if (mirror) X = dx + dw - (X - dx); o[j] = [X, dy + (p[j].y * sh - m.oy) * m.s]; }); return o;
+}
+const PH_LBL = [['start', 'Adresse'], ['top', 'Haut'], ['imp', 'Impact'], ['fin', 'Finish']];
+function phaseName(t, ph) { return t < ph.top - 0.05 ? (t < ph.start + 0.05 ? 'Adresse' : 'Montée') : t < ph.imp - 0.03 ? (t <= ph.top + 0.05 ? 'Haut de la montée' : 'Descente') : t <= ph.imp + 0.05 ? 'Impact' : 'Finish'; }
+function compareView(host, s, onBack) {
+  const url = URL.createObjectURL(s.blob), ai = s.ai, uph = ai.t;
+  host.innerHTML = `<div class="cmp"><div class="cmp-top"><b>Vous et le pro</b><div class="seg" id="cmp-m"><button data-v="side" class="on">Côte à côte</button><button data-v="over">Superposé</button></div></div>
+    <div class="cmp-stage"><canvas id="cmp-c"></canvas><div class="cmp-ph" id="cmp-ph"></div><div class="cmp-msg" id="cmp-msg">Préparation du pro…</div></div>
+    <div class="cmp-keys">${PH_LBL.map(([k, l]) => `<button data-k="${k}">${l}</button>`).join('')}</div>
+    <input type="range" id="cmp-r" min="0" max="1000" value="0">
+    <div class="cmp-ctl"><button id="cmp-pp">❚❚</button><div class="seg" id="cmp-rate">${[[0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.25 ? 'on' : ''}">${l}</button>`).join('')}</div></div>
+    <div class="cmp-leg"><span><i class="lg y"></i>vous</span><span><i class="lg g"></i><b id="cmp-name">le pro</b></span></div>
+    <div class="c-btns"><button id="cmp-back" class="go">Retour</button></div><video id="cmp-v" src="${url}" playsinline muted autoplay loop hidden></video></div>`;
+  const v = $('#cmp-v'), cv = $('#cmp-c'), uside = swingSide(ai.frames, uph);
+  const t0 = Math.max(0, uph.start - 0.5), t1 = Math.min(uph.fin + 0.3, uph.fin + 1);
+  let mode = 'side', P = null, raf = 0, dead = false;
+  v.playbackRate = 0.25; v.onloadedmetadata = () => { v.playbackRate = 0.25; v.currentTime = t0; v.play().catch(() => {}); };
+  proPrepare().then((r) => { P = r; $('#cmp-msg').textContent = r ? '' : 'Aucun pro enregistré : onglet Swing → « Mon pro de référence ».'; $('#cmp-msg').hidden = !!r; if (r) $('#cmp-name').textContent = r.name; });
+  $$('#cmp-m button').forEach((b) => (b.onclick = () => { mode = b.dataset.v; $$('#cmp-m button').forEach((x) => x.classList.toggle('on', x === b)); }));
+  $$('#cmp-rate button').forEach((b) => (b.onclick = () => { v.playbackRate = +b.dataset.v; $$('#cmp-rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
+  $$('.cmp-keys button').forEach((b) => (b.onclick = () => { v.pause(); v.currentTime = uph[b.dataset.k]; $('#cmp-pp').textContent = '▶'; }));
+  $('#cmp-pp').onclick = (e) => { if (v.paused) { v.play(); e.target.textContent = '❚❚'; } else { v.pause(); e.target.textContent = '▶'; } };
+  $('#cmp-r').oninput = (e) => { v.pause(); $('#cmp-pp').textContent = '▶'; v.currentTime = t0 + ((t1 - t0) * e.target.value) / 1000; };
+  $('#cmp-back').onclick = () => { dead = true; cancelAnimationFrame(raf); URL.revokeObjectURL(url); onBack(); };
+  const draw = () => {
+    if (dead || !document.body.contains(cv)) return; raf = requestAnimationFrame(draw);
+    if (v.currentTime > t1 || v.currentTime < t0 - 0.05) v.currentTime = t0;
+    const W = (cv.width = cv.clientWidth * 2), H = (cv.height = cv.clientHeight * 2), x = cv.getContext('2d'), vw = v.videoWidth, vh = v.videoHeight;
+    x.fillStyle = '#0d1f16'; x.fillRect(0, 0, W, H); if (!vw) return;
+    const t = v.currentTime, f = near(ai.frames, t), uf = frameOf(ai.frames, uph, vw, vh, f);
+    $('#cmp-r').value = Math.round(((t - t0) / (t1 - t0)) * 1000); $('#cmp-ph').textContent = phaseName(t, uph);
+    const pf = P ? near(P.list, warpT(t, uph, P.ph)) : null, pfr = P ? frameOf(P.list, P.ph, P.W, P.H, pf) : null, mir = P && P.side !== uside;
+    if (mode === 'side' || !P) {
+      const half = P ? W / 2 : W, m = drawCrop(x, v, vw, vh, uf, 0, 0, half, H, false);
+      drawPose(x, ptsIn(f.p, vw, vh, m, 0, 0, half, false), 'rgba(255,210,63,.95)', 4);
+      if (P) {
+        const m2 = drawCrop(x, pf.c, P.W, P.H, pfr, half, 0, half, H, mir);
+        drawPose(x, ptsIn(pf.p, P.W, P.H, m2, half, 0, half, mir), 'rgba(120,255,170,.95)', 4);
+        x.fillStyle = 'rgba(255,255,255,.35)'; x.fillRect(half - 1, 0, 2, H);
+        x.strokeStyle = 'rgba(255,255,255,.25)'; x.setLineDash([8, 8]); x.beginPath(); const yb = H * (1 - 0.12 / 1.75); x.moveTo(0, yb); x.lineTo(W, yb); x.stroke(); x.setLineDash([]);
+      }
+    } else {
+      const m = drawCrop(x, v, vw, vh, uf, 0, 0, W, H, false);
+      const src = pf.cut || pf.c; x.save(); x.globalAlpha = pf.cut ? 0.6 : 0.4;
+      const m2 = drawCrop(x, src, P.W, P.H, pfr, 0, 0, W, H, mir); x.restore();
+      drawPose(x, ptsIn(pf.p, P.W, P.H, m2, 0, 0, W, mir), 'rgba(120,255,170,.95)', 4);
+      drawPose(x, ptsIn(f.p, vw, vh, m, 0, 0, W, false), 'rgba(255,210,63,.95)', 4);
+    }
+  };
+  draw();
+}

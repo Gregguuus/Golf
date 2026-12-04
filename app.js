@@ -881,9 +881,9 @@ function sheetPlayer(id) {
   const s = S.swings.find((x) => x.id === id); if (!s) return;
   const url = URL.createObjectURL(s.blob);
   const fps = s.fps || 240; // un ralenti iPhone importé contient jusqu'à 240 images par seconde
-  const hasG = s.ai && s.ai.frames && typeof proOverlay === 'function';
-  openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video>${hasG ? '<canvas id="pv-g" class="pv-g" data-on="1"></canvas>' : ''}</div>
-       ${hasG ? '<div class="btns"><button class="btn gray" id="pv-gt">Pro superposé : oui</button></div><p class="foot" id="pv-gl" style="text-align:center"><b style="color:#c9a000">Jaune</b> : vous · <b style="color:#2f9a5c">vert</b> : votre pro, en transparence</p>' : ''}
+  const hasG = s.ai && s.ai.frames && typeof compareView === 'function';
+  openSheet(sheetHead('Swing') + `<div class="player"><video id="pv" src="${url}" playsinline controls autoplay muted loop></video></div>
+       ${hasG ? '<div class="btns"><button class="btn" id="pv-cmp">Comparer au pro</button></div>' : ''}
        <div class="seg mt" id="rate">${[[0.0625, '×1/16'], [0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.125 ? 'on' : ''}">${l}</button>`).join('')}</div>
        <div class="btns two"><button class="btn gray" id="fb">‹ Image</button><button class="btn gray" id="ff">Image ›</button></div>
        <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>
@@ -892,7 +892,7 @@ function sheetPlayer(id) {
          <div class="field"><label>Date</label><input type="date" id="sw-date" value="${isoDay(new Date(s.date))}"></div></div>
        <div class="btns"><button class="btn" data-a="swing-save" data-id="${s.id}">Enregistrer la note</button></div>`, () => URL.revokeObjectURL(url));
   let stopG = null;
-  if (hasG) { stopG = proOverlay($('#pv'), $('#pv-g'), s.ai, (st) => { if (st === 'none' && $('#pv-gl')) $('#pv-gl').textContent = 'Ajoutez votre pro dans l\'onglet Swing → « Mon pro de référence » pour le voir ici.'; }); $('#pv-gt').onclick = (e) => { const c = $('#pv-g'), on = c.dataset.on !== '1'; c.dataset.on = on ? '1' : '0'; e.target.textContent = `Pro superposé : ${on ? 'oui' : 'non'}`; }; }
+  if (hasG) $('#pv-cmp').onclick = () => { closeSheet(); C.on = false; coachUI('<div id="cmp-host"></div>'); compareView($('#cmp-host'), s, () => coachClose()); };
   const v = $('#pv'), setRate = (r) => { try { v.playbackRate = r; } catch { v.playbackRate = 0.25; } };
   setRate(0.125); v.onloadedmetadata = () => setRate(0.125);
   $$('#rate button').forEach((b) => (b.onclick = () => { setRate(+b.dataset.v); v.play(); $$('#rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
