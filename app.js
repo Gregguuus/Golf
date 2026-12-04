@@ -751,8 +751,9 @@ function searchPhoton(q) {
 function vSwing() {
   return header('Swing')
     + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
-        <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish), puis relance le minuteur pour le suivant.</li></ol>
+        <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish, trajet des mains), <b>vous dit sa note et son conseil à voix haute</b>, puis relance le minuteur.</li><li>« Arrêter » affiche le <b>bilan de la série</b>.</li></ol>
         <div class="cc-w"><span>Compte à rebours</span>${[3, 5, 10].map((v) => `<button data-a="c-wait" data-v="${v}" class="${(db.settings.coach?.wait || 5) === v ? 'on' : ''}">${v} s</button>`).join('')}</div>
+        <div class="cc-w"><span>Voix du coach</span><button data-a="c-voice" class="${db.settings.coach?.voice === false ? '' : 'on'}">${db.settings.coach?.voice === false ? 'Non' : 'Oui'}</button></div>
         <button class="btn" data-a="c-start">${I.cam}Démarrer la série</button></div>
       <h2 class="sec">Ou à la main</h2>`
     + `<label class="card slomo"><input type="file" id="swing-file" accept="video/*" hidden>
