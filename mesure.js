@@ -60,12 +60,13 @@ function vMesure() {
     body = `<div class="m-hero"><div class="m-big">${last ? Math.round(last.d) + ' m' : '—'}</div><div class="m-sub">${last ? (last.note || 'dernier drapeau mesuré') : 'Les drapeaux du fond, jusqu\'à 250 m, même en montée'}</div></div>
       <div class="btns"><button class="btn" data-a="t-open">${I.target}Ouvrir le télémètre</button></div>
       <div class="card pad mt m-how"><b>Comment faire</b><ol>
-        <li><b>Pincez l'écran</b> pour zoomer sur le drapeau (jusqu'à ×12).</li>
+        <li><b>Pincez l'écran</b> pour zoomer sur le drapeau. Si votre iPhone a un <b>téléobjectif</b>, l'appli s'en sert d'office : vraie image agrandie, bien plus précise.</li>
+        <li>Touchez <b>« Figer l'image »</b> : l'image ne tremble plus, vous placez les lignes tranquillement.</li>
         <li>Posez la <b>ligne du haut sur le haut du drapeau</b>, la <b>ligne du bas au pied du mât</b>. Les flèches ▲▼ affinent au pixel près.</li>
         <li>La distance s'affiche, avec le <b>dénivelé</b> et la distance <b>« joue comme »</b>. Touchez « Enregistrer », puis passez au drapeau suivant.</li></ol></div>
       <div class="gh">Réglage</div><div class="group plain">
         <div class="field"><label>Hauteur des drapeaux</label><input id="t-flagh" type="text" inputmode="decimal" value="${String(ts.flagH).replace('.', ',')}" style="max-width:70px"><span class="muted">m</span></div>
-        <button class="row" data-a="t-cal"><div class="main"><div class="t" style="color:var(--accent)">${ts.calAt ? 'Refaire l\'étalonnage' : 'Étalonner (conseillé, 1 minute)'}</div><div class="s">${ts.calAt ? `Étalonné · correction ×${String(ts.k).replace('.', ',')}` : 'Mesurez un drapeau proche avec la Visée, puis encadrez-le'}</div></div>${I.chev}</button>
+        <button class="row" data-a="t-cal"><div class="main"><div class="t" style="color:var(--accent)">${ts.calAt ? 'Refaire l\'étalonnage' : 'Étalonner (conseillé, 1 minute)'}</div><div class="s">${ts.calAt ? `Étalonné : ${Object.keys(ts.kBy || {}).map((k) => k === 'tele' ? 'téléobjectif' : 'grand-angle').join(' et ') || 'grand-angle'}. À refaire avec chaque objectif.` : 'Mesurez un drapeau proche avec la Visée, puis encadrez-le'}</div></div>${I.chev}</button>
         ${ts.calAt ? '<button class="row" data-a="t-cal-reset"><div class="main"><div class="t" style="color:var(--red)">Effacer l\'étalonnage</div></div></button>' : ''}</div>
       <p class="foot">Pourquoi ça marche au fond : un drapeau mesure en général 2,13 m. Plus il est loin, plus il paraît petit à l'écran ; l'appli en déduit la distance, même si le green est plus haut que vous. C'est le principe des télémètres optiques des militaires et des marins. Si les drapeaux d'un practice sont plus petits, changez la hauteur ci-dessus ou étalonnez sur l'un d'eux.</p>`;
   } else {

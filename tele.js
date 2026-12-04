@@ -4,24 +4,30 @@
    Ça marche même si le green est plus haut ou plus bas que vous, contrairement à la Visée par inclinaison.
    En plus : l'inclinaison de l'iPhone donne le dénivelé du drapeau, et donc la distance « jouée ». */
 'use strict';
-const T = { on: false, zoom: 1, top: 0.42, bot: 0.58, raf: 0, stream: null, track: null, opt: 1, calib: null, caps: [], beta: [], pinch: null };
-const tset = () => { const s = mset(); s.tele ||= { flagH: 2.13, k: 1 }; return s.tele; };
-function tFocal() { // focale en pixels à l'écran, pour la caméra principale (~67° sur le grand côté), zoom compris
-  const v = $('#t-video'); if (!v) return 1000;
-  const ew = v.clientWidth, eh = v.clientHeight, vw = v.videoWidth || 1080, vh = v.videoHeight || 1920, sc = Math.max(ew / vw, eh / vh);
-  return ((Math.max(vw, vh) * sc) / 2 / Math.tan((67 * RAD) / 2)) * T.zoom * T.opt;
+const T = { zoom: 1, top: 0.42, bot: 0.58, raf: 0, stream: null, track: null, nz: 1, nzMax: 1, lens: null, lenses: [], calib: null, caps: [], beta: [], pinch: null, frozen: null, zt: 0 };
+const tset = () => { const s = mset(); s.tele ||= { flagH: 2.13, k: 1 }; s.tele.kBy ||= {}; return s.tele; };
+/* Objectifs de l'iPhone : Safari les présente comme des caméras séparées (grand-angle, téléobjectif ×2/×3/×5 selon le modèle).
+   Le téléobjectif donne une vraie image agrandie (zoom optique) : bien plus précis au fond du parcours. */
+const isTele = (l) => /t[ée]l[ée]/i.test(l || '');
+const lensKey = () => (T.lens && isTele(T.lens.label) ? 'tele' : 'wide');
+const lensK = () => { const s = tset(); return s.kBy[lensKey()] ?? (lensKey() === 'wide' ? s.k : 1); };
+function tFocal() { // focale en pixels à l'écran : grand-angle ≈ 67° sur le grand côté ; téléobjectif ≈ ×3 (corrigé par l'étalonnage)
+  const v = $('#t-canvas') && T.frozen ? $('#t-canvas') : $('#t-video'); if (!v) return 1000;
+  const ew = v.clientWidth, eh = v.clientHeight, vw = (T.frozen ? T.frozen.w : v.videoWidth) || 1080, vh = (T.frozen ? T.frozen.h : v.videoHeight) || 1920, sc = Math.max(ew / vw, eh / vh);
+  const lensMul = lensKey() === 'tele' ? 3 : 1, nz = T.frozen ? T.frozen.nz : T.nz;
+  return ((Math.max(vw, vh) * sc) / 2 / Math.tan((67 * RAD) / 2)) * lensMul * nz * T.zoom;
 }
-function tTilt() { const a = T.beta.map((x) => x.t); if (!a.length) return null; const m = [...a].sort((x, y) => x - y)[a.length >> 1]; const k = a.filter((x) => Math.abs(x - m) < 0.6); return k.reduce((s, x) => s + x, 0) / k.length; }
+function tTilt() { if (T.frozen) return T.frozen.tilt; const a = T.beta.map((x) => x.t); if (!a.length) return null; const m = [...a].sort((x, y) => x - y)[a.length >> 1]; const k = a.filter((x) => Math.abs(x - m) < 0.6); return k.reduce((s, x) => s + x, 0) / k.length; }
 function tOnBeta(e) {
   if (e.beta == null) return;
   const t = Math.asin(Math.max(-1, Math.min(1, Math.cos(e.beta * RAD) * Math.cos((e.gamma || 0) * RAD)))) / RAD; // angle de visée sous l'horizon
   T.beta.push({ t, at: performance.now() }); const lim = performance.now() - 700; while (T.beta.length && T.beta[0].at < lim) T.beta.shift();
 }
 /* Lecture : distance, précision, dénivelé, distance jouée */
-function tRead() {
+function tRead(kOverride) {
   const o = $('#mesure'), H = o.clientHeight, f = tFocal(), s = tset();
   const gap = Math.abs(T.bot - T.top) * H; if (gap < 4) return null;
-  const d = ((s.flagH * f) / gap) * s.k, pm = d / gap; // ± 1 pixel
+  const d = ((s.flagH * f) / gap) * (kOverride ?? lensK()), pm = d / gap; // ± 1 pixel
   let dz = null; const t = tTilt();
   if (t != null) {
     const yb = Math.max(T.bot, T.top) * H, below = Math.atan((yb - H / 2) / f) / RAD; // le pied du mât est « below » degrés sous le centre de l'image
@@ -32,43 +38,80 @@ function tRead() {
 }
 const fmtZ = (z) => (z >= 0 ? '+' : '−') + Math.abs(z).toFixed(1).replace('.', ',') + ' m';
 function tPlace() {
-  const o = $('#mesure'), H = o.clientHeight;
+  const o = $('#mesure'), H = o.clientHeight; if (!$('#t-top')) return;
   $('#t-top').style.top = T.top * H + 'px'; $('#t-bot').style.top = T.bot * H + 'px';
   $('#t-band').style.top = Math.min(T.top, T.bot) * H + 'px'; $('#t-band').style.height = Math.abs(T.bot - T.top) * H + 'px';
   const r = tRead(), dEl = $('#t-d'), pEl = $('#t-p');
   if (T.calib) { dEl.textContent = `${String(T.calib).replace('.', ',')} m`; pEl.textContent = 'Encadrez ce drapeau, puis touchez « Valider »'; return; }
   if (!r) { dEl.textContent = '—'; pEl.textContent = 'Écartez les deux lignes'; return; }
   dEl.textContent = Math.round(r.d) + ' m';
-  pEl.innerHTML = `± ${Math.max(1, Math.round(r.pm))} m${r.dz != null && Math.abs(r.dz) >= 0.8 ? ` · dénivelé ${fmtZ(r.dz)} · <em class="t-plays">joue comme ${Math.round(r.plays)} m</em>` : ''}`;
+  pEl.innerHTML = `± ${r.pm < 1 ? (Math.round(r.pm * 10) / 10).toString().replace('.', ',') : Math.round(r.pm)} m${r.dz != null && Math.abs(r.dz) >= 0.8 ? ` · dénivelé ${fmtZ(r.dz)} · <em class="t-plays">joue comme ${Math.round(r.plays)} m</em>` : ''}`;
 }
+/* Zoom : d'abord le vrai zoom de la caméra (capteur, Safari 17+), puis l'agrandissement de l'image */
+function tZoomLabel() { const tot = T.zoom * T.nz * (lensKey() === 'tele' ? 3 : 1); $('#t-zl').textContent = `×${tot < 10 ? tot.toFixed(1).replace('.', ',') : Math.round(tot)}`; }
 function tZoom(z) {
-  z = Math.max(1, Math.min(15, z)); T.zoom = z; $('#t-video').style.transform = `scale(${z})`;
-  $$('#t-zoom button').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.z - z) < 0.01)); $('#t-zl').textContent = `×${(z * T.opt).toFixed(z * T.opt < 10 ? 1 : 0).replace('.', ',')}`; tPlace();
+  z = Math.max(1, Math.min(15, z));
+  const nzWant = T.frozen ? null : Math.min(T.nzMax, z);
+  if (nzWant != null && T.track && T.nzMax > 1 && Math.abs(nzWant - T.nz) > 0.05) {
+    const now = performance.now();
+    if (now - T.zt > 120) { T.zt = now; T.track.applyConstraints({ advanced: [{ zoom: nzWant }] }).then(() => { T.nz = T.track.getSettings().zoom || nzWant; T.zoom = Math.max(1, z / T.nz); tApplyCss(); }).catch(() => {}); }
+    T.zoom = Math.max(1, z / T.nz);
+  } else T.zoom = T.frozen ? z / T.frozen.nz < 1 ? 1 : z / T.frozen.nz : Math.max(1, z / T.nz);
+  tApplyCss();
+  $$('#t-zoom button').forEach((b) => b.classList.toggle('on', Math.abs(+b.dataset.z - z) < 0.01));
+}
+function tApplyCss() { const el = T.frozen ? $('#t-canvas') : $('#t-video'); if (el) el.style.transform = `scale(${T.zoom})`; tZoomLabel(); tPlace(); }
+async function tStart(deviceId) {
+  T.stream?.getTracks().forEach((x) => x.stop());
+  const v = deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'environment' };
+  T.stream = await navigator.mediaDevices.getUserMedia({ video: { ...v, width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
+  $('#t-video').srcObject = T.stream; T.track = T.stream.getVideoTracks()[0];
+  const cap = T.track.getCapabilities ? T.track.getCapabilities() : {};
+  T.nzMax = cap.zoom && cap.zoom.max > 1 ? Math.min(cap.zoom.max, 10) : 1; T.nz = (T.track.getSettings && T.track.getSettings().zoom) || 1;
+  const id = T.track.getSettings ? T.track.getSettings().deviceId : null;
+  T.lens = T.lenses.find((d) => d.deviceId === id) || { label: T.track.label, deviceId: id };
+  $$('#t-lens button').forEach((b) => b.classList.toggle('on', b.dataset.id === id));
+  tZoom(1);
+}
+async function tLenses() {
+  try { const all = await navigator.mediaDevices.enumerateDevices(); T.lenses = all.filter((d) => d.kind === 'videoinput' && !/front|avant|facetime/i.test(d.label)); } catch { T.lenses = []; }
+  const wide = T.lenses.find((d) => !isTele(d.label) && !/ultra|double|dual|triple/i.test(d.label)), tele = T.lenses.find((d) => isTele(d.label));
+  const box = $('#t-lens'); if (!box) return;
+  box.innerHTML = tele ? `<button data-a="t-lens" data-id="${esc(wide ? wide.deviceId : '')}">Grand-angle</button><button data-a="t-lens" data-id="${esc(tele.deviceId)}">Téléobjectif</button>` : '';
+  $$('#t-lens button').forEach((b) => b.classList.toggle('on', T.lens && b.dataset.id === T.lens.deviceId));
+  return tele;
+}
+function tFreeze() {
+  const v = $('#t-video'), c = $('#t-canvas'); if (!v || !v.videoWidth) return;
+  if (T.frozen) { T.frozen = null; c.hidden = true; v.hidden = false; $('#t-fz').textContent = '❄︎ Figer l\'image'; tZoom(T.zoom * T.nz); return; }
+  c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  T.frozen = { w: v.videoWidth, h: v.videoHeight, nz: T.nz, tilt: tTilt() };
+  c.hidden = false; v.hidden = true; c.style.transform = `scale(${T.zoom})`; $('#t-fz').textContent = '▶︎ Reprendre';
+  if (navigator.vibrate) navigator.vibrate(30); tPlace();
 }
 async function openTele(calib = null) {
   await askMotion();
-  T.calib = calib; T.caps = []; T.beta = []; T.top = 0.42; T.bot = 0.58; T.opt = 1;
+  Object.assign(T, { calib, caps: [], beta: [], top: 0.42, bot: 0.58, frozen: null, zoom: 1, nz: 1 });
   const o = $('#mesure'); o.classList.add('on');
-  o.innerHTML = `<video id="t-video" playsinline muted autoplay></video>
+  o.innerHTML = `<video id="t-video" playsinline muted autoplay></video><canvas id="t-canvas" hidden></canvas>
     <div class="t-band" id="t-band"></div>
     <div class="t-line" id="t-top"><span>Haut du drapeau</span><i></i></div><div class="t-line bot" id="t-bot"><span>Pied du mât</span><i></i></div>
     <div class="t-cross"></div>
     <div class="m-read"><b id="t-d">—</b><span id="t-p"></span></div>
+    <div class="t-lens" id="t-lens"></div>
     <div class="t-zoom" id="t-zoom"><span id="t-zl">×1</span>${[1, 2, 4, 8, 12].map((z) => `<button data-a="t-z" data-z="${z}">×${z}</button>`).join('')}</div>
     <div class="t-nudge"><button data-a="t-n" data-l="top" data-d="-1">▲</button><button data-a="t-n" data-l="top" data-d="1">▼</button><em>haut</em><button data-a="t-n" data-l="bot" data-d="-1">▲</button><button data-a="t-n" data-l="bot" data-d="1">▼</button><em>bas</em></div>
     <div class="m-caps" id="t-caps"></div>
-    <div class="t-act">${calib ? '<button class="t-go" data-a="t-cal-ok">Valider l\'étalonnage</button>' : '<button class="t-go" data-a="t-cap">Enregistrer</button>'}<button class="t-x" data-a="t-close">Fermer</button></div>
-    <div class="m-hint t-hint">Pincez pour zoomer sur le drapeau. Ligne du haut sur le <b>haut du drapeau</b>, ligne du bas au <b>pied du mât</b>.</div>`;
+    <div class="t-act"><button class="t-fz" id="t-fz" data-a="t-fz">❄︎ Figer l'image</button>${calib ? '<button class="t-go" data-a="t-cal-ok">Valider</button>' : '<button class="t-go" data-a="t-cap">Enregistrer</button>'}<button class="t-x" data-a="t-close">Fermer</button></div>
+    <div class="m-hint t-hint">1. Pincez pour zoomer sur le drapeau. 2. Touchez <b>Figer l'image</b> : plus de tremblement. 3. Ligne du haut sur le <b>haut du drapeau</b>, ligne du bas au <b>pied du mât</b>.</div>`;
   try {
-    T.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false });
-    $('#t-video').srcObject = T.stream; T.track = T.stream.getVideoTracks()[0];
-    const cap = T.track.getCapabilities ? T.track.getCapabilities() : {};
-    if (cap.zoom && cap.zoom.max >= 2) { const z = Math.min(cap.zoom.max, 3); await T.track.applyConstraints({ advanced: [{ zoom: z }] }); T.opt = (T.track.getSettings().zoom || 1); }
+    await tStart();
+    const tele = await tLenses();
+    if (tele && tset().useTele !== false) await tStart(tele.deviceId); // le téléobjectif par défaut quand l'iPhone en a un
   } catch { toast('Caméra non autorisée'); }
   window.addEventListener('deviceorientation', tOnBeta, true);
   $('#t-video').onloadedmetadata = () => tPlace();
-  tZoom(1);
-  const loop = () => { T.raf = requestAnimationFrame(loop); if (T.beta.length) tPlace(); }; loop();
+  const loop = () => { T.raf = requestAnimationFrame(loop); if (T.beta.length && !T.frozen) tPlace(); }; loop();
 }
 function closeTele() {
   cancelAnimationFrame(T.raf); window.removeEventListener('deviceorientation', tOnBeta, true);
@@ -82,7 +125,7 @@ document.addEventListener('pointermove', (e) => {
   if (tDrag === 't-top') T.top = y; else T.bot = y; tPlace();
 });
 document.addEventListener('pointerup', () => { tDrag = null; });
-document.addEventListener('touchstart', (e) => { if (!$('#t-video') || e.touches.length !== 2) return; const [a, b] = e.touches; T.pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: T.zoom }; }, { passive: true });
+document.addEventListener('touchstart', (e) => { if (!$('#t-video') || e.touches.length !== 2) return; const [a, b] = e.touches; T.pinch = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: T.zoom * (T.frozen ? T.frozen.nz : T.nz) }; }, { passive: true });
 document.addEventListener('touchmove', (e) => { if (!T.pinch || e.touches.length !== 2) return; const [a, b] = e.touches; tZoom(T.pinch.z * Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) / T.pinch.d); }, { passive: true });
 document.addEventListener('touchend', (e) => { if (e.touches.length < 2) T.pinch = null; }, { passive: true });
 
@@ -90,6 +133,8 @@ Object.assign(A, {
   't-open': () => openTele(),
   't-close': closeTele,
   't-z': (b) => tZoom(+b.dataset.z),
+  't-fz': () => tFreeze(),
+  't-lens': async (b) => { if (T.frozen) tFreeze(); tset().useTele = isTele((T.lenses.find((d) => d.deviceId === b.dataset.id) || {}).label); save(); try { await tStart(b.dataset.id || undefined); } catch { toast('Objectif indisponible'); } },
   't-n': (b) => { const H = $('#mesure').clientHeight, k = (+b.dataset.d) / H; if (b.dataset.l === 'top') T.top += k; else T.bot += k; tPlace(); },
   't-cap': () => {
     const r = tRead(); if (!r) return toast('Encadrez le drapeau avec les deux lignes');
@@ -104,11 +149,12 @@ Object.assign(A, {
     openTele(d);
   },
   't-cal-ok': () => {
-    const s = tset(), k0 = s.k; s.k = 1; const r = tRead(); s.k = k0;
+    const s = tset(), r = tRead(1);
     if (!r) return toast('Encadrez le drapeau avec les deux lignes');
-    s.k = Math.round((T.calib / r.d) * 1000) / 1000; s.calAt = Date.now(); save(); toast(`Télémètre étalonné (correction ×${String(s.k).replace('.', ',')})`); closeTele();
+    const k = Math.round((T.calib / r.d) * 1000) / 1000; s.kBy[lensKey()] = k; if (lensKey() === 'wide') s.k = k; s.calAt = Date.now(); save();
+    toast(`${lensKey() === 'tele' ? 'Téléobjectif' : 'Grand-angle'} étalonné (correction ×${String(k).replace('.', ',')})`); closeTele();
   },
-  't-cal-reset': () => { const s = tset(); s.k = 1; delete s.calAt; save(); render(); toast('Étalonnage effacé'); },
+  't-cal-reset': () => { const s = tset(); s.k = 1; s.kBy = {}; delete s.calAt; save(); render(); toast('Étalonnage effacé'); },
 });
 document.addEventListener('change', (e) => {
   if (e.target.id === 't-flagh') { const v = parseFloat(e.target.value.replace(',', '.')); if (v > 0.8 && v < 3.5) { tset().flagH = v; save(); render(); } }
