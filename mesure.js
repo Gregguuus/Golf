@@ -63,7 +63,8 @@ function vMesure() {
         <li><b>Pincez l'écran</b> pour zoomer sur le drapeau. Si votre iPhone a un <b>téléobjectif</b>, l'appli s'en sert d'office : vraie image agrandie, bien plus précise.</li>
         <li>Touchez <b>« Figer l'image »</b> : l'image ne tremble plus, vous placez les lignes tranquillement.</li>
         <li>Posez la <b>ligne du haut sur le haut du drapeau</b>, la <b>ligne du bas au pied du mât</b>. Les flèches ▲▼ affinent au pixel près.</li>
-        <li>La distance s'affiche, avec le <b>dénivelé</b> et la distance <b>« joue comme »</b>. Touchez « Enregistrer », puis passez au drapeau suivant.</li></ol></div>
+        <li>La distance s'affiche, avec le <b>dénivelé</b> et la distance <b>« joue comme »</b>. Touchez « Enregistrer », puis passez au drapeau suivant.</li>
+        <li><b>À 100 m et plus</b> : zoomez jusqu'à ce que la précision affiche <b>± 1 m ou moins</b> (×8 à ×16), et enregistrez le même drapeau 3 fois : l'appli fait la moyenne.</li></ol></div>
       <div class="gh">Réglage</div><div class="group plain">
         <div class="field"><label>Hauteur des drapeaux</label><input id="t-flagh" type="text" inputmode="decimal" value="${String(ts.flagH).replace('.', ',')}" style="max-width:70px"><span class="muted">m</span></div>
         <button class="row" data-a="t-cal"><div class="main"><div class="t" style="color:var(--accent)">${ts.calAt ? 'Refaire l\'étalonnage' : 'Étalonner (conseillé, 1 minute)'}</div><div class="s">${ts.calAt ? `Étalonné : ${Object.keys(ts.kBy || {}).map((k) => k === 'tele' ? 'téléobjectif' : 'grand-angle').join(' et ') || 'grand-angle'}. À refaire avec chaque objectif.` : 'Mesurez un drapeau proche avec la Visée, puis encadrez-le'}</div></div>${I.chev}</button>

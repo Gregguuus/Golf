@@ -50,7 +50,7 @@ function tPlace() {
 /* Zoom : d'abord le vrai zoom de la caméra (capteur, Safari 17+), puis l'agrandissement de l'image */
 function tZoomLabel() { const tot = T.zoom * T.nz * (lensKey() === 'tele' ? 3 : 1); $('#t-zl').textContent = `×${tot < 10 ? tot.toFixed(1).replace('.', ',') : Math.round(tot)}`; }
 function tZoom(z) {
-  z = Math.max(1, Math.min(15, z));
+  z = Math.max(1, Math.min(20, z));
   const nzWant = T.frozen ? null : Math.min(T.nzMax, z);
   if (nzWant != null && T.track && T.nzMax > 1 && Math.abs(nzWant - T.nz) > 0.05) {
     const now = performance.now();
@@ -99,7 +99,7 @@ async function openTele(calib = null) {
     <div class="t-cross"></div>
     <div class="m-read"><b id="t-d">—</b><span id="t-p"></span></div>
     <div class="t-lens" id="t-lens"></div>
-    <div class="t-zoom" id="t-zoom"><span id="t-zl">×1</span>${[1, 2, 4, 8, 12].map((z) => `<button data-a="t-z" data-z="${z}">×${z}</button>`).join('')}</div>
+    <div class="t-zoom" id="t-zoom"><span id="t-zl">×1</span>${[1, 2, 4, 8, 16].map((z) => `<button data-a="t-z" data-z="${z}">×${z}</button>`).join('')}</div>
     <div class="t-nudge"><button data-a="t-n" data-l="top" data-d="-1">▲</button><button data-a="t-n" data-l="top" data-d="1">▼</button><em>haut</em><button data-a="t-n" data-l="bot" data-d="-1">▲</button><button data-a="t-n" data-l="bot" data-d="1">▼</button><em>bas</em></div>
     <div class="m-caps" id="t-caps"></div>
     <div class="t-act"><button class="t-fz" id="t-fz" data-a="t-fz">❄︎ Figer l'image</button>${calib ? '<button class="t-go" data-a="t-cal-ok">Valider</button>' : '<button class="t-go" data-a="t-cap">Enregistrer</button>'}<button class="t-x" data-a="t-close">Fermer</button></div>
@@ -140,7 +140,10 @@ Object.assign(A, {
     const r = tRead(); if (!r) return toast('Encadrez le drapeau avec les deux lignes');
     T.caps.push(r); logMeasure(r.d, 'tele'); const last = mset().log[0]; if (r.dz != null && Math.abs(r.dz) >= 0.8) { last.note = `dénivelé ${fmtZ(r.dz)}, joue comme ${Math.round(r.plays)} m`; save(); }
     if (navigator.vibrate) navigator.vibrate(40);
-    $('#t-caps').innerHTML = T.caps.map((c, i) => `<span><i>${i + 1}</i>${Math.round(c.d)} m</span>`).join('');
+    // Même drapeau mesuré plusieurs fois (écart < 4 %) : on fait la moyenne, l'erreur diminue
+    const ref = T.caps[T.caps.length - 1], same = T.caps.filter((c) => Math.abs(c.d - ref.d) / ref.d < 0.04), avg = same.reduce((s2, c) => s2 + c.d, 0) / same.length;
+    $('#t-caps').innerHTML = T.caps.map((c, i) => `<span><i>${i + 1}</i>${Math.round(c.d)} m</span>`).join('')
+      + (same.length > 1 ? `<span class="gap">moyenne de ${same.length} : ${avg.toFixed(1).replace('.', ',')} m ± ${(ref.pm / Math.sqrt(same.length)).toFixed(1).replace('.', ',')}</span>` : '');
     toast(`Drapeau ${T.caps.length} : ${Math.round(r.d)} m`);
   },
   't-cal': () => {

@@ -750,6 +750,11 @@ function searchPhoton(q) {
 }
 function vSwing() {
   return header('Swing')
+    + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
+        <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish), puis relance le minuteur pour le suivant.</li></ol>
+        <div class="cc-w"><span>Compte à rebours</span>${[3, 5, 10].map((v) => `<button data-a="c-wait" data-v="${v}" class="${(db.settings.coach?.wait || 5) === v ? 'on' : ''}">${v} s</button>`).join('')}</div>
+        <button class="btn" data-a="c-start">${I.cam}Démarrer la série</button></div>
+      <h2 class="sec">Ou à la main</h2>`
     + `<label class="card slomo"><input type="file" id="swing-file" accept="video/*" hidden>
         <div class="slomo-badge">240<small>i/s</small></div>
         <div class="main"><div class="t">Importer un ralenti de l'iPhone</div><div class="s">Le plus lent possible : filmez en mode <b>RALENTI</b> de l'appareil photo, puis choisissez la vidéo ici.</div></div>${I.chev}</label>
@@ -761,7 +766,7 @@ function vSwing() {
     + `<h2 class="sec">Mes swings</h2><div class="group" id="swings">${swingsHTML()}</div>`;
 }
 function swingsHTML() {
-  return S.swings.map((s) => `<div class="row"><button class="ic" style="border:0;background:#111" data-a="play-swing" data-id="${s.id}">${I.play}</button><button class="main" style="border:0;background:none;text-align:left;padding:0;color:inherit" data-a="play-swing" data-id="${s.id}"><div class="t">${s.note ? esc(s.note) : `Swing du ${new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}</div><div class="s">${new Date(s.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></button><button class="del" data-a="del-swing" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`).join('')
+  return S.swings.map((s) => `<div class="row"><button class="ic" style="border:0;background:#111" data-a="play-swing" data-id="${s.id}">${I.play}</button><button class="main" style="border:0;background:none;text-align:left;padding:0;color:inherit" data-a="play-swing" data-id="${s.id}"><div class="t">${s.note ? esc(s.note) : `Swing du ${new Date(s.date).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`}${s.ai && s.ai.score != null ? ` · <span class="ai-sc">${s.ai.score}/100</span>` : ''}</div><div class="s">${new Date(s.date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</div></button><button class="del" data-a="del-swing" data-id="${s.id}" aria-label="Supprimer">${I.trash}</button></div>`).join('')
     || '<div class="empty">Filmez votre swing pour le revoir au ralenti.</div>';
 }
 const FEEL = ['', '😣', '😕', '😐', '🙂', '🤩'];
@@ -867,6 +872,7 @@ function sheetPlayer(id) {
        <div class="seg mt" id="rate">${[[0.0625, '×1/16'], [0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.125 ? 'on' : ''}">${l}</button>`).join('')}</div>
        <div class="btns two"><button class="btn gray" id="fb">‹ Image</button><button class="btn gray" id="ff">Image ›</button></div>
        <p class="foot" style="text-align:center">Image par image : 1/${fps} s par appui${s.fps ? ` · filmé à ${s.fps} i/s` : ''}.</p>
+       ${s.ai && typeof aiHTML === 'function' ? `<div class="gh">Analyse du coach</div><div class="c-res in-sheet">${aiHTML(s.ai)}</div>` : ''}
        <div class="gh">Ma note</div><div class="group plain"><div class="field col"><textarea id="sw-note" placeholder="Ex. : sandwedge pieds joints, bon fouet">${esc(s.note || '')}</textarea></div>
          <div class="field"><label>Date</label><input type="date" id="sw-date" value="${isoDay(new Date(s.date))}"></div></div>
        <div class="btns"><button class="btn" data-a="swing-save" data-id="${s.id}">Enregistrer la note</button></div>`, () => URL.revokeObjectURL(url));
