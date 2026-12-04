@@ -37,7 +37,7 @@ function logMeasure(d, m) { const s = mset(); s.log.unshift({ id: uid(), d: Math
 /* ================= Écran ================= */
 function vMesure() {
   const s = mset();
-  const seg = `<div class="seg" style="margin-bottom:14px">${[['vise', 'Visée · putts'], ['gps', 'GPS · approches']].map(([k, l]) => `<button data-a="m-mode" data-v="${k}" class="${M.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" style="margin-bottom:14px">${[['vise', 'Visée · 1-30 m'], ['tele', 'Télémètre · 20-250 m'], ['gps', 'GPS']].map(([k, l]) => `<button data-a="m-mode" data-v="${k}" class="${M.mode === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   let body;
   if (M.mode === 'vise') {
     const last = s.log.find((x) => x.m === 'vise');
@@ -55,6 +55,19 @@ function vMesure() {
         <button class="row" data-a="m-calib"><div class="main"><div class="t" style="color:var(--accent)">${(s.cal || []).length ? 'Ajouter un point' : 'Étalonner'}</div><div class="s">Posez une balle à 2, 5, puis 10 m mesurés au mètre ruban et visez-la</div></div>${I.chev}</button>
         ${(s.cal || []).length ? '<button class="row" data-a="m-cal-reset"><div class="main"><div class="t" style="color:var(--red)">Recommencer l\'étalonnage</div></div></button>' : ''}</div>
       <p class="foot">Avec 2 points ou plus, l'app corrige à la fois la hauteur de vos yeux et le petit décalage du capteur de votre iPhone. Visez toujours de la même façon : debout, iPhone à hauteur des yeux.</p>`;
+  } else if (M.mode === 'tele') {
+    const last = s.log.find((x) => x.m === 'tele'), ts = tset();
+    body = `<div class="m-hero"><div class="m-big">${last ? Math.round(last.d) + ' m' : '—'}</div><div class="m-sub">${last ? (last.note || 'dernier drapeau mesuré') : 'Les drapeaux du fond, jusqu\'à 250 m, même en montée'}</div></div>
+      <div class="btns"><button class="btn" data-a="t-open">${I.target}Ouvrir le télémètre</button></div>
+      <div class="card pad mt m-how"><b>Comment faire</b><ol>
+        <li><b>Pincez l'écran</b> pour zoomer sur le drapeau (jusqu'à ×12).</li>
+        <li>Posez la <b>ligne du haut sur le haut du drapeau</b>, la <b>ligne du bas au pied du mât</b>. Les flèches ▲▼ affinent au pixel près.</li>
+        <li>La distance s'affiche, avec le <b>dénivelé</b> et la distance <b>« joue comme »</b>. Touchez « Enregistrer », puis passez au drapeau suivant.</li></ol></div>
+      <div class="gh">Réglage</div><div class="group plain">
+        <div class="field"><label>Hauteur des drapeaux</label><input id="t-flagh" type="text" inputmode="decimal" value="${String(ts.flagH).replace('.', ',')}" style="max-width:70px"><span class="muted">m</span></div>
+        <button class="row" data-a="t-cal"><div class="main"><div class="t" style="color:var(--accent)">${ts.calAt ? 'Refaire l\'étalonnage' : 'Étalonner (conseillé, 1 minute)'}</div><div class="s">${ts.calAt ? `Étalonné · correction ×${String(ts.k).replace('.', ',')}` : 'Mesurez un drapeau proche avec la Visée, puis encadrez-le'}</div></div>${I.chev}</button>
+        ${ts.calAt ? '<button class="row" data-a="t-cal-reset"><div class="main"><div class="t" style="color:var(--red)">Effacer l\'étalonnage</div></div></button>' : ''}</div>
+      <p class="foot">Pourquoi ça marche au fond : un drapeau mesure en général 2,13 m. Plus il est loin, plus il paraît petit à l'écran ; l'appli en déduit la distance, même si le green est plus haut que vous. C'est le principe des télémètres optiques des militaires et des marins. Si les drapeaux d'un practice sont plus petits, changez la hauteur ci-dessus ou étalonnez sur l'un d'eux.</p>`;
   } else {
     body = `<div class="m-gps-card card"><div id="m-map"></div>
         <div class="m-gps-read"><b id="m-gd">—</b><span id="m-gs">${M.flag ? 'Recherche du GPS…' : 'Touchez le green sur la carte'}</span></div>
@@ -64,8 +77,8 @@ function vMesure() {
       <p class="foot">Deux façons de placer le drapeau : <b>touchez-le sur la carte satellite</b>, ou allez dessus et touchez « Je suis au drapeau » (10 secondes immobile, moyenne de toutes les positions). Votre position est ensuite lissée en continu pour une distance stable.</p>`;
   }
   const log = s.log.slice(0, 12);
-  return header('Mesure', 'Putting · chipping') + seg + body
-    + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main" data-a="m-edit" data-t="${x.t}" style="cursor:pointer"><div class="t">${fmtM(x.d)}${x.note ? ` <span class="muted" style="font-weight:400">· ${esc(x.note)}</span>` : ''}</div><div class="s">${x.m === 'gps' ? 'GPS' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
+  return header('Mesure', 'Du putt au drapeau du fond') + seg + body
+    + (log.length ? `<h2 class="sec">Mes mesures <button data-a="m-clear">Tout effacer</button></h2><div class="group">${log.map((x) => `<div class="row"><div class="ic">${x.m === 'gps' ? I.pin : I.target}</div><div class="main" data-a="m-edit" data-t="${x.t}" style="cursor:pointer"><div class="t">${fmtM(x.d)}${x.note ? ` <span class="muted" style="font-weight:400">· ${esc(x.note)}</span>` : ''}</div><div class="s">${x.m === 'gps' ? 'GPS' : x.m === 'tele' ? 'Télémètre' : 'Visée'} · ${new Date(x.t).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</div></div><button class="del" data-a="m-del" data-t="${x.t}" aria-label="Supprimer">${I.trash}</button></div>`).join('')}</div>` : '')
     + `<button class="pro-banner" data-a="tab" data-t="train" style="margin-top:20px"><div class="ic" style="background:#0d6b45;color:#fff;width:40px;height:40px;border-radius:10px;display:grid;place-items:center">${I.train}</div><div class="main"><div class="t">Journal d'entraînement</div><div class="s">Vos séances de practice et de putting</div></div>${I.chev}</button>`;
 }
 
