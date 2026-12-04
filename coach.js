@@ -104,13 +104,13 @@ function coachRecord(v) {
 
 /* ---------- Analyse ---------- */
 const L = { nose: 0, ls: 11, rs: 12, lw: 15, rw: 16, lh: 23, rh: 24, la: 27, ra: 28 };
-async function analyseSwing(blob, t0, t1, prog) {
+async function analyseSwing(blob, t0, t1, prog, isPro = false) {
   const lm = await poseModel();
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.src = URL.createObjectURL(blob);
   await new Promise((r, j) => { v.onloadeddata = r; v.onerror = () => j(new Error('vidéo illisible')); setTimeout(r, 4000); });
   try { await v.play(); v.pause(); } catch {}
   let dur = isFinite(v.duration) && v.duration > 0 ? v.duration : (t1 || 8) + 1;
-  const a = Math.max(0, (t0 || 0) - 0.8), b = Math.min(dur - 0.05, (t1 || dur) + 1.2), stepT = 1 / 24, frames = [];
+  const a = Math.max(0, (t0 || 0) - 0.8), b = Math.min(dur - 0.05, (t1 || dur) + 1.2), stepT = Math.max(1 / 24, (b - a) / 160), frames = [];
   for (let t = a; t <= b; t += stepT) {
     if (C.cancel && !C.on) break;
     v.currentTime = t; await new Promise((r) => { const done = () => { v.removeEventListener('seeked', done); r(); }; v.addEventListener('seeked', done); setTimeout(done, 400); });
@@ -121,7 +121,7 @@ async function analyseSwing(blob, t0, t1, prog) {
   if (frames.length < 10) throw new Error('corps non détecté');
   const r = measure(frames, (v.videoWidth || 16) / (v.videoHeight || 9));
   r.frames = frames.map((f) => ({ t: +f.t.toFixed(3), p: f.p.map((q) => ({ x: +q.x.toFixed(4), y: +q.y.toFixed(4) })) }));
-  r.keys = await keyShots(v, frames, r);
+  r.isPro = isPro; r.keys = await keyShots(v, frames, r);
   URL.revokeObjectURL(v.src);
   return r;
 }
@@ -171,12 +171,13 @@ function measure(F0, ar = 1) {
 /* 4 images clés avec le squelette dessiné */
 async function keyShots(v, F, r) {
   const out = {}, W = 240, Hh = Math.round((W * (v.videoHeight || 16)) / (v.videoWidth || 9)) || 426;
+  const P = !r.isPro && typeof proPrepare === 'function' ? await proPrepare().catch(() => null) : null;
   const bones = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
   for (const [k, i] of Object.entries({ adresse: 0, haut: r.idx.top, impact: r.idx.imp, finish: r.idx.fin })) {
     const f = F[i]; v.currentTime = f.t; await new Promise((res) => { const d = () => { v.removeEventListener('seeked', d); res(); }; v.addEventListener('seeked', d); setTimeout(d, 500); });
     const c = document.createElement('canvas'); c.width = W; c.height = Hh; const x = c.getContext('2d');
     try { x.drawImage(v, 0, 0, W, Hh); } catch {}
-    if (typeof PRO !== 'undefined' && PRO[k]) drawPose(x, ghostPts(PRO[k], f.p, W, Hh, r.mirror ??= ghostMirror(F, r.t)), 'rgba(120,255,170,.95)', 2.5, [6, 4]); // le pro, en vert pointillé
+    if (P && k !== 'trajet') drawProOn(x, near(P.list, warpT(f.t, r.t, P.ph)), P, f.p, W, Hh, P.side !== swingSide(F, r.t), 0.45); // le vrai pro, en transparence
     x.strokeStyle = '#ffd23f'; x.lineWidth = 3; x.lineCap = 'round';
     bones.forEach(([a, b]) => { x.beginPath(); x.moveTo(f.p[a].x * W, f.p[a].y * Hh); x.lineTo(f.p[b].x * W, f.p[b].y * Hh); x.stroke(); });
     x.fillStyle = '#ff5a52'; [15, 16, 0].forEach((j) => { x.beginPath(); x.arc(f.p[j].x * W, f.p[j].y * Hh, 4, 0, 7); x.fill(); });
@@ -232,14 +233,14 @@ function aiHTML(ai) {
 /* Revoir le swing au ralenti, avec le fantôme du pro par-dessus */
 function showCompare(s) {
   clearInterval(C.timer); const url = URL.createObjectURL(s.blob);
-  coachUI(`<div class="c-cmp"><div class="c-res-h"><b>Vous et le pro</b><span><i class="lg y"></i>vous · <i class="lg g"></i>le pro (silhouette de référence)</span></div>
+  coachUI(`<div class="c-cmp"><div class="c-res-h"><b>Vous et le pro</b><span id="cv-l"><i class="lg y"></i>vous · <i class="lg g"></i>votre pro, en transparence</span></div>
     <div class="c-vid"><video id="cv" src="${url}" playsinline muted autoplay loop></video><canvas id="cv-g" data-on="1"></canvas></div>
     <div class="seg" id="cv-rate">${[[0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.25 ? 'on' : ''}">${l}</button>`).join('')}</div>
     <p class="c-tip">Regardez surtout le haut de la montée (où vont les mains) et le finish (où va la poitrine).</p>
     <div class="c-btns"><button data-a="c-back" class="go">Retour</button></div></div>`);
   const v = $('#cv'); v.playbackRate = 0.25; v.onloadedmetadata = () => { v.playbackRate = 0.25; if (s.ai.t) v.currentTime = Math.max(0, s.ai.t.start - 0.4); };
   $$('#cv-rate button').forEach((b) => (b.onclick = () => { v.playbackRate = +b.dataset.v; $$('#cv-rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
-  C.stopGhost = ghostOverlay(v, $('#cv-g'), s.ai); C.cmpUrl = url; C.cmpFrom = s;
+  C.stopGhost = proOverlay(v, $('#cv-g'), s.ai, (st) => { if (st === 'none') $('#cv-l').innerHTML = 'Aucun pro enregistré : ajoutez-le dans l\'onglet Swing → « Mon pro de référence ».'; }); C.cmpUrl = url; C.cmpFrom = s;
 }
 function showResult(s, again = false) {
   let n = cset().pause; C.last = s; if (!again) { C.series.push(s.ai); speakResult(s.ai); }
