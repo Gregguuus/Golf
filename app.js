@@ -770,8 +770,8 @@ function vSwing() {
 function proCardHTML() {
   const r = PR.rec;
   if (r === undefined) { proGet().then(() => { const c = $('#pro-card'); if (c) c.innerHTML = proCardHTML(); }); return '<div class="group"><div class="empty">…</div></div>'; }
-  if (r) return `<div class="card pad pro-card"><div class="pro-ok">✓</div><div class="main"><div class="t">${esc(r.name || 'Mon pro')}</div><div class="s">Superposé en transparence sur chacun de vos swings analysés par le coach</div></div></div>
-    <div class="btns two"><label class="btn gray"><input type="file" id="pro-file" accept="video/*" hidden>Changer de pro</label><button class="btn danger" data-a="pro-del">Retirer</button></div>`;
+  if (r) return `<div class="card pad pro-card"><div class="pro-ok">✓</div><div class="main"><div class="t">${esc(r.name || 'Mon pro')}</div><div class="s">${r.builtin ? 'Joueuse du circuit professionnel LPGA, filmée de face au ralenti (vidéo libre de droits). ' : ''}Comparée à chacun de vos swings analysés par le coach : « Comparer au pro ».</div></div></div>
+    <div class="btns ${r.builtin ? '' : 'two'}"><label class="btn gray"><input type="file" id="pro-file" accept="video/*" hidden>${r.builtin ? 'Choisir un autre pro' : 'Changer de pro'}</label>${r.builtin ? '' : '<button class="btn danger" data-a="pro-del">Revenir à la pro par défaut</button>'}</div>`;
   return `<div class="card pad pro-card"><div class="main"><div class="t">Comparez-vous à un vrai pro</div>
       <div class="s" style="white-space:normal">Importez une fois le ralenti d'un pro, filmé de face. L'appli le pose en transparence sur vos swings, à votre taille et à votre rythme.</div>
       <ol class="pro-how"><li>Ouvrez le ralenti de <a href="https://commons.wikimedia.org/wiki/File:Suvichaya_Vinijchaitham_Golf_Swing_Slow_Mo_2026.webm" target="_blank" rel="noopener">Suvichaya Vinijchaitham (circuit LPGA, libre de droits)</a>, touchez « Télécharger », puis « Fichier original ».</li>
