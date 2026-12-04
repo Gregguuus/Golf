@@ -974,3 +974,18 @@ body { background: var(--bg); color: var(--ink); }
 .pro-how { font-family: var(--read); font-size: 15px; padding-left: 20px; margin: 10px 0 0; line-height: 1.45; } .pro-how a { color: var(--ink2); font-weight: 700; }
 label.btn { cursor: pointer; }
 .player video { position: relative; }
+
+/* Vous et le pro */
+.cmp { padding: calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 20px); display: grid; gap: 10px; }
+.cmp-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; } .cmp-top b { font-family: "Archivo Black", sans-serif; text-transform: uppercase; font-size: 20px; }
+.cmp-top .seg { width: 210px; }
+.cmp-stage { position: relative; border-radius: 16px; overflow: hidden; background: #0d1f16; border: 2px solid rgba(255,255,255,.15); }
+.cmp-stage canvas { display: block; width: 100%; height: min(58vh, 520px); }
+.cmp-ph { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #ffd23f; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; font-size: 12px; padding: 5px 10px; border-radius: 999px; }
+.cmp-msg { position: absolute; left: 12px; right: 12px; bottom: 12px; background: rgba(0,0,0,.65); padding: 10px; border-radius: 10px; font-size: 14px; text-align: center; }
+.cmp-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cmp-keys button { height: 40px; border-radius: 10px; border: 2px solid var(--sand); background: rgba(255,255,255,.06); color: #fffdf7; font-weight: 800; font-size: 13px; }
+#cmp-r { width: 100%; accent-color: #ffd23f; }
+.cmp-ctl { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: center; }
+.cmp-ctl > button { height: 42px; border-radius: 10px; border: 0; background: #ffd23f; color: #111; font-weight: 900; font-size: 16px; }
+.cmp-leg { display: flex; gap: 18px; justify-content: center; font-size: 14px; opacity: .9; }

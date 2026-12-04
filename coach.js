@@ -232,20 +232,13 @@ function aiHTML(ai) {
 }
 /* Revoir le swing au ralenti, avec le fantôme du pro par-dessus */
 function showCompare(s) {
-  clearInterval(C.timer); const url = URL.createObjectURL(s.blob);
-  coachUI(`<div class="c-cmp"><div class="c-res-h"><b>Vous et le pro</b><span id="cv-l"><i class="lg y"></i>vous · <i class="lg g"></i>votre pro, en transparence</span></div>
-    <div class="c-vid"><video id="cv" src="${url}" playsinline muted autoplay loop></video><canvas id="cv-g" data-on="1"></canvas></div>
-    <div class="seg" id="cv-rate">${[[0.125, '×⅛'], [0.25, '×¼'], [0.5, '×½'], [1, '×1']].map(([v, l]) => `<button data-v="${v}" class="${v === 0.25 ? 'on' : ''}">${l}</button>`).join('')}</div>
-    <p class="c-tip">Regardez surtout le haut de la montée (où vont les mains) et le finish (où va la poitrine).</p>
-    <div class="c-btns"><button data-a="c-back" class="go">Retour</button></div></div>`);
-  const v = $('#cv'); v.playbackRate = 0.25; v.onloadedmetadata = () => { v.playbackRate = 0.25; if (s.ai.t) v.currentTime = Math.max(0, s.ai.t.start - 0.4); };
-  $$('#cv-rate button').forEach((b) => (b.onclick = () => { v.playbackRate = +b.dataset.v; $$('#cv-rate button').forEach((x) => x.classList.toggle('on', x === b)); }));
-  C.stopGhost = proOverlay(v, $('#cv-g'), s.ai, (st) => { if (st === 'none') $('#cv-l').innerHTML = 'Aucun pro enregistré : ajoutez-le dans l\'onglet Swing → « Mon pro de référence ».'; }); C.cmpUrl = url; C.cmpFrom = s;
+  clearInterval(C.timer); coachUI('<div id="cmp-host"></div>');
+  compareView($('#cmp-host'), s, () => { if (C.on && C.last) showResult(C.last, true); else coachClose(); });
 }
 function showResult(s, again = false) {
   let n = cset().pause; C.last = s; if (!again) { C.series.push(s.ai); speakResult(s.ai); }
   coachUI(`<div class="c-res"><div class="c-res-h"><b>Swing ${C.n}</b><span>filmé à ${s.fps} i/s · enregistré dans Mes swings</span></div>${aiHTML(s.ai)}</div>
-    <div class="c-next"><span id="c-cd">Prochain swing dans ${n} s</span><div class="c-btns">${s.ai && s.ai.frames ? '<button data-a="c-cmp">👻 Revoir avec le pro</button>' : ''}<button data-a="c-pause">Pause</button><button data-a="c-next" class="go">Swing suivant</button><button data-a="c-stop">Terminer</button></div></div>`);
+    <div class="c-next"><span id="c-cd">Prochain swing dans ${n} s</span><div class="c-btns">${s.ai && s.ai.frames ? '<button data-a="c-cmp">Comparer au pro</button>' : ''}<button data-a="c-pause">Pause</button><button data-a="c-next" class="go">Swing suivant</button><button data-a="c-stop">Terminer</button></div></div>`);
   C.timer = setInterval(() => { if (!C.on) return clearInterval(C.timer); n--; const e = $('#c-cd'); if (e) e.textContent = `Prochain swing dans ${n} s`; if (n <= 0) { clearInterval(C.timer); coachLoop(); } }, 1000);
 }
 Object.assign(A, {
@@ -260,7 +253,6 @@ Object.assign(A, {
   },
   'c-close': () => coachClose(),
   'c-cmp': () => { const s = C.last; if (s) showCompare(s); },
-  'c-back': () => { C.stopGhost && C.stopGhost(); URL.revokeObjectURL(C.cmpUrl); if (C.on && C.last) showResult(C.last, true); else coachClose(); },
   'c-voice': () => { const s = cset(); s.voice = s.voice === false; save(); render(); },
   'c-next': () => { clearInterval(C.timer); coachLoop(); },
   'c-pause': (b) => { clearInterval(C.timer); b.textContent = 'En pause'; b.disabled = true; const e = $('#c-cd'); if (e) e.textContent = 'En pause : touchez « Swing suivant » quand vous êtes prêt'; },
