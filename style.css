@@ -1058,3 +1058,6 @@ label.btn { cursor: pointer; }
 .n-row.done .n-chk { background: var(--accent); border-color: var(--accent); }
 .n-go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; text-decoration: none; font-weight: 700; }
 .n-ta { width: 100%; border: 0; background: none; padding: 14px 16px; resize: vertical; outline: none; font: inherit; color: var(--text); }
+.t-quick { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 196px); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 4; }
+.t-quick button { border: 0; border-radius: 999px; padding: 8px 16px; background: #ffd23f; color: #111; font-weight: 800; font-size: 14px; }
+.t-quick button[hidden] { display: none; }
