@@ -56,7 +56,9 @@ function tPlace() {
   }
   const dEl = $('#t-d'), pEl = $('#t-p');
   if (T.auto) { dEl.textContent = T.auto.big || '—'; pEl.textContent = T.auto.msg || ''; return; }
-  const r = tRead();
+  const r = tRead(), qb = $('#t-qcal'), gb = $('#t-gpsb');
+  if (qb) { qb.hidden = !!Kfuse().n; const gd = tGpsDist(); gb.hidden = !(gd && r); if (gd) gb.textContent = `Étalonner sur le GPS (${Math.round(gd.d)} m)`; }
+  if (T.lensWarn) { pEl.innerHTML = '<em class="t-warn">L\'iPhone a changé d\'objectif : mesure à refaire</em>'; if (r) dEl.textContent = '—'; return; }
   if (T.calib) { dEl.textContent = `${String(T.calib).replace('.', ',')} m`; pEl.textContent = r ? 'Encadrez ce drapeau, puis touchez « Valider »' : 'Écartez les deux lignes'; return; }
   if (!r) { dEl.textContent = '—'; pEl.textContent = 'Écartez les deux lignes'; return; }
   dEl.textContent = Math.round(r.d) + ' m';
@@ -101,6 +103,15 @@ async function tLenses() {
   box.innerHTML = have.length > 1 ? have.map((k) => `<button data-a="t-lens" data-kind="${k}">${lensName(k)}</button>`).join('') : '';
   return T.lenses;
 }
+/* L'iPhone peut changer d'objectif tout seul (basse lumière, mise au point proche) : on le détecte, car la focale ne serait plus la bonne */
+function tGuard() {
+  try {
+    if (T.frozen) return;
+    const st = T.track.getSettings(), want = T.lens.deviceId, was = T.lensWarn;
+    T.lensWarn = !!(want && st.deviceId && st.deviceId !== want) || (st.zoom != null && Math.abs(st.zoom - T.nz) > 0.15);
+    if (T.lensWarn && !was) { if (navigator.vibrate) navigator.vibrate([60, 40, 60]); tPlace(); } else if (!T.lensWarn && was) tPlace();
+  } catch {}
+}
 function tFreeze() {
   const v = $('#t-video'), c = $('#t-canvas'); if (!v || !v.videoWidth) return;
   if (T.frozen) { T.frozen = null; c.hidden = true; v.hidden = false; $('#t-fz').textContent = '❄︎ Figer l\'image'; tZoom(T.zoom * T.nz); return; }
@@ -108,6 +119,23 @@ function tFreeze() {
   T.frozen = { w: v.videoWidth, h: v.videoHeight, nz: T.nz, zoom: T.zoom, g: tGrav() };
   c.hidden = false; v.hidden = true; c.style.transform = `scale(${T.zoom})`; $('#t-fz').textContent = '▶︎ Reprendre';
   if (navigator.vibrate) navigator.vibrate(30); tPlace();
+}
+
+
+/* Distance GPS au drapeau si elle est assez fiable pour servir de référence (position précise, drapeau entre 25 et 250 m) */
+function tGpsDist() {
+  try { if (!S.pos || typeof pinOf !== 'function' || !(S.pos.acc <= 8)) return null; const d = dist(S.pos, pinOf()); if (!(d > 25 && d < 250)) return null; return { d, s: Math.hypot(S.pos.acc, 3) / d }; } catch { return null; }
+}
+/* Étalonne l'objectif courant sur un drapeau dont la distance est connue (saisie, GPS) ; sExtra = incertitude relative de cette distance */
+function tCalFlag(D0, sExtra, src) {
+  const r = tRead(), g = tGeom(), s = tset(); if (!r || !D0) return toast('Encadrez le drapeau avec les deux lignes');
+  const fs = Optique.solveFocal({ D0, H: s.flagH, yTop: toVideoY(g, r.yt), yBot: toVideoY(g, r.yb), g: r.up });
+  if (!fs) return toast('Calcul impossible, vérifiez les lignes');
+  const model = Optique.focalVideo(lensEq(), g.nz, g.vw, g.vh, 1), k = fs / model;
+  if (k < 0.6 || k > 1.7) return toast('Résultat improbable : vérifiez la distance et les lignes');
+  const gapVideo = r.gap / (g.sc * g.z), sRel = Math.hypot(0.025, (T.frozen ? 1.5 : 4) / (g.sc * g.z) / gapVideo, sExtra || 1 / Math.max(D0, 1));
+  const arr = (s.cal[T.lens.kind] ||= []); arr.push({ src, k, s: sRel, d0: D0, at: Date.now() }); s.cal[T.lens.kind] = arr.slice(-6); save();
+  toast(`${KIND_NAME[T.lens.kind]} étalonné sur ${Math.round(D0)} m (précision ±${fmt1(Optique.fuse(s.cal[T.lens.kind]).s * 100)} %)`); closeTele();
 }
 
 /* ---------- Étalonnage automatique : on incline l'iPhone devant une scène lointaine, gyroscope + image → focale réelle ---------- */
@@ -160,6 +188,7 @@ async function openTele(calib = null, auto = false) {
     <div class="t-cross"></div>
     <div class="m-read"><b id="t-d">—</b><span id="t-p"></span></div>
     <div class="t-lens" id="t-lens"></div>
+    ${auto || calib ? '' : '<div class="t-quick"><button id="t-qcal" data-a="t-auto" hidden>Étalonner (7 s)</button><button id="t-gpsb" data-a="t-cal-gps" hidden></button></div>'}
     ${auto ? '' : `<div class="t-zoom" id="t-zoom"><span id="t-zl">×1</span>${[1, 2, 4, 8, 16].map((z) => `<button data-a="t-z" data-z="${z}">×${z}</button>`).join('')}</div>
     <div class="t-nudge"><button data-a="t-n" data-l="top" data-d="-1">▲</button><button data-a="t-n" data-l="top" data-d="1">▼</button><em>haut</em><button data-a="t-n" data-l="bot" data-d="-1">▲</button><button data-a="t-n" data-l="bot" data-d="1">▼</button><em>bas</em></div>
     <div class="m-caps" id="t-caps"></div>`}
@@ -176,7 +205,8 @@ async function openTele(calib = null, auto = false) {
     $$('#t-lens button').forEach((b) => b.classList.toggle('on', b.dataset.kind === T.lens.kind));
   } catch { toast('Caméra non autorisée'); }
   window.addEventListener('deviceorientation', tOnOrient, true);
-  const loop = () => { T.raf = requestAnimationFrame(loop); if (T.grav.length && !T.frozen && !(T.auto && T.auto.ended)) tPlace(); }; loop();
+  let chk = 0;
+  const loop = () => { T.raf = requestAnimationFrame(loop); if (T.track && performance.now() - chk > 400) { chk = performance.now(); tGuard(); } if (T.grav.length && !T.frozen && !(T.auto && T.auto.ended)) tPlace(); }; loop();
 }
 function closeTele() {
   cancelAnimationFrame(T.raf); window.removeEventListener('deviceorientation', tOnOrient, true); T.auto = null;
@@ -223,16 +253,8 @@ Object.assign(A, {
     if (v == null) return; const d = parseFloat(v.replace(',', '.')); if (!(d > 15 && d < 300)) return toast('Distance non valable (15 à 300 m)');
     openTele(d);
   },
-  't-cal-ok': () => {
-    const r = tRead(), g = tGeom(), s = tset(); if (!r) return toast('Encadrez le drapeau avec les deux lignes');
-    const fs = Optique.solveFocal({ D0: T.calib, H: s.flagH, yTop: toVideoY(g, r.yt), yBot: toVideoY(g, r.yb), g: r.up });
-    if (!fs) return toast('Calcul impossible, vérifiez les lignes');
-    const model = Optique.focalVideo(lensEq(), g.nz, g.vw, g.vh, 1), k = fs / model;
-    if (k < 0.6 || k > 1.7) return toast('Résultat improbable : vérifiez la distance et les lignes');
-    const gapVideo = r.gap / (g.sc * g.z), sRel = Math.hypot(0.025, (T.frozen ? 1.5 : 4) / (g.sc * g.z) / gapVideo, 0.025 + 1 / Math.max(T.calib, 1)); // distance de référence ± 1 m, mât ± 5 cm, lignes
-    const arr = (s.cal[T.lens.kind] ||= []); arr.push({ src: 'flag', k, s: sRel, d0: T.calib, at: Date.now() }); s.cal[T.lens.kind] = arr.slice(-6); save();
-    toast(`${KIND_NAME[T.lens.kind]} étalonné sur ${Math.round(T.calib)} m (×${fmt1(k)})`); closeTele();
-  },
+  't-cal-ok': () => tCalFlag(T.calib, 0, 'flag'),
+  't-cal-gps': () => { const d = tGpsDist(); if (!d) return toast('GPS pas assez précis'); tCalFlag(d.d, d.s, 'gps'); },
   't-cal-reset': () => { const s = tset(); s.cal = {}; save(); render(); toast('Étalonnage effacé'); },
 });
 document.addEventListener('change', (e) => {
