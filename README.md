@@ -20,3 +20,10 @@ Safari → ouvrir le lien → Partager → **Sur l'écran d'accueil**. Autoriser
 - Si un golf n'a pas encore sa carte dans OpenStreetMap, vous saisissez les pars une fois : ils sont mémorisés.
 - Instagram n'autorise aucune application à lire vos enregistrements : l'app ouvre directement votre collection.
 - Les données restent sur le téléphone (Réglages → Exporter une sauvegarde).
+
+## Télémètre (Mesure › Télémètre) et Notes
+
+- `optique.js` : modèle de caméra et calculs (sans écran, testés par `node tests/optique.test.mjs`). Distance exacte `D = H / (tan ab − tan at)` avec les angles donnés par la pesanteur (inclinaison et roulis), focale = focale équivalente de l'objectif ÷ 34,62 × grand côté de la vidéo × zoom × correction d'étalonnage.
+- `tele.js` : écran du télémètre. Objectifs physiques choisis par identifiant (jamais la caméra « triple »), mât de 7 ou 8 pieds, incertitude affichée, recoupement GPS.
+- Étalonnage : automatique par gyroscope (on incline l'iPhone devant une scène lointaine) et/ou sur un drapeau de distance connue ; les sources sont fusionnées par pondération inverse de la variance. Réglage du modèle d'iPhone dans Mesure › Télémètre.
+- `notes.js` : Plan › Notes. Liens vidéo et mémos modifiables, case « vu », export Markdown (copie ou fichier « Notes golf.md »).
