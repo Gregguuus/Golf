@@ -750,6 +750,7 @@ function searchPhoton(q) {
 }
 function vSwing() {
   return header('Swing')
+    + `<div class="group" style="margin-bottom:14px"><button class="row" data-a="metro"><div class="ic">${typeof METRO_ICON === 'string' ? METRO_ICON : ''}</div><div class="main"><div class="t">Métronome</div><div class="s">Tempo réglable : swing, putting, petit jeu</div></div>${I.chev}</button></div>`
     + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
         <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish, trajet des mains), <b>vous dit sa note et son conseil à voix haute</b>, puis relance le minuteur.</li><li>« Arrêter » affiche le <b>bilan de la série</b>.</li></ol>
         <div class="cc-w"><span>Compte à rebours</span>${[3, 5, 10].map((v) => `<button data-a="c-wait" data-v="${v}" class="${(db.settings.coach?.wait || 5) === v ? 'on' : ''}">${v} s</button>`).join('')}</div>
