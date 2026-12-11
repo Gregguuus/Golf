@@ -26,6 +26,7 @@ try {
   await page.goto(URL_R, { waitUntil: 'domcontentloaded', timeout: 40000 });
   try { await page.getByRole('button', { name: /Continuer sans accepter/i }).click({ timeout: 6000 }); } catch {}
   await page.getByText('Sélectionner un horaire').waitFor({ timeout: 30000 });
+  console.log('bandeau :', await page.locator('[id*=cookie i],[class*=cookie i],[id*=consent i]').first().innerText().catch(() => 'aucun'));
   console.log('parcours :', await page.getByText(/Wings|T$/).first().innerText().catch(() => '?'));
   for (const iso of dates) {
     const d = new Date(iso + 'T12:00:00Z');
@@ -34,7 +35,7 @@ try {
     try {
       let opt = page.getByRole('option', { name: nom });
       if (!(await opt.count())) {
-        await page.getByRole('button', { name: /20\d\d$/ }).first().click({ timeout: 5000 });
+        await page.locator('#datePicker').click({ timeout: 5000, force: true });
         for (let k = 0; k < 2 && !(await opt.count()); k++) { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 3000 }); await page.waitForTimeout(400); }
         opt = page.getByRole('option', { name: nom });
       }
@@ -46,7 +47,7 @@ try {
         r.creneaux = l;
         if (!l.length && !/Aucune partie/i.test(s)) r.erreur = 'créneaux illisibles : ' + s.slice(0, 200);
       }
-    } catch (e) { r.erreur = String(e.message).slice(0, 200); }
+    } catch (e) { r.erreur = String(e.message).replace(/\s+/g, ' ').slice(0, 600); }
     out.push(r);
     console.log(iso, r.erreur || (r.horsFenetre ? 'pas encore ouvert' : `${r.creneaux.length} créneaux ${r.creneaux.length ? 'dès ' + Math.min(...r.creneaux.map(c => c.p)) + ' €' : ''}`));
     // referme un calendrier resté ouvert
