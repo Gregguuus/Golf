@@ -2,7 +2,7 @@ name: prix
 on:
   schedule: [{ cron: '17 5 * * *' }, { cron: '7 14 * * 5' }] # chaque matin, et le vendredi après-midi
   workflow_dispatch:
-  push: { paths: ['prix/scrape.mjs', '.github/workflows/prix.yml'] }
+  push: { paths: ['prix/scrape.mjs', 'prix/leclub.mjs', '.github/workflows/prix.yml'] }
 permissions: { contents: write }
 concurrency: { group: prix, cancel-in-progress: false }
 jobs:
@@ -20,6 +20,10 @@ jobs:
         working-directory: prix
       - run: node scrape.mjs
         working-directory: prix
+        if: ${{ !contains(github.event.head_commit.message, '[leclub]') }}
+      - run: node leclub.mjs
+        working-directory: prix
+        continue-on-error: true
       - name: Publier dans main et gh-pages (le site)
         run: |
           git config user.name bot && git config user.email bot@users.noreply.github.com
