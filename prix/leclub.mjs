@@ -36,14 +36,19 @@ try {
       let opt = page.getByRole('option', { name: nom });
       if (!(await opt.count())) {
         await page.locator('#datePicker').click({ timeout: 5000, force: true });
-        for (let k = 0; k < 2 && !(await opt.count()); k++) { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 3000 }); await page.waitForTimeout(400); }
+        await page.waitForTimeout(500);
+        for (let k = 0; k < 3 && !(await opt.count()); k++) {
+          try { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 2500 }); } catch { break; }
+          await page.waitForTimeout(500);
+        }
         opt = page.getByRole('option', { name: nom });
       }
-      if (!(await opt.count())) { r.erreur = 'date hors calendrier'; }
+      if (!(await opt.count())) { r.horsFenetre = true; r.creneaux = []; }
       else if (/Not available/.test(await opt.first().getAttribute('aria-label') || '')) { r.horsFenetre = true; r.creneaux = []; }
       else {
         await opt.first().click({ timeout: 5000 });
-        const { l, s } = await creneaux();
+        let { l, s } = await creneaux();
+        if (!l.length && !/Aucune partie/i.test(s)) ({ l, s } = await creneaux());
         r.creneaux = l;
         if (!l.length && !/Aucune partie/i.test(s)) r.erreur = 'créneaux illisibles : ' + s.slice(0, 200);
       }
