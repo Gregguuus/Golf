@@ -41,10 +41,10 @@ try {
         try { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 2500 }); } catch { break; }
         await page.waitForTimeout(500);
       }
-      if (!(await opt.count())) { r.erreur = `date absente du calendrier (${await jours.count()} jours affichés)`; }
+      if (!(await opt.count())) { r.horsFenetre = true; r.creneaux = []; }
       else if (/Not available/.test(await opt.first().getAttribute('aria-label') || '')) { r.horsFenetre = true; r.creneaux = []; }
       else {
-        await opt.first().click({ timeout: 5000 });
+        await opt.first().evaluate((e) => e.click()); await page.waitForTimeout(800);
         let { l, s } = await creneaux();
         if (!l.length && !/Aucune partie/i.test(s)) ({ l, s } = await creneaux());
         r.creneaux = l;
