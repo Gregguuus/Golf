@@ -36,7 +36,7 @@ try {
       const opt = page.getByRole('option', { name: nom });
       const jours = page.getByRole('option', { name: /^(Choose|Not available)/ });
       const ouvert = async () => (await jours.count()) > 0;
-      if (!(await ouvert())) { await page.getByRole('button', { name: /\d{4}$/ }).first().click({ timeout: 6000 }); await page.waitForTimeout(900); }
+      if (!(await ouvert())) { await page.evaluate(() => document.getElementById('datePicker').click()); await page.waitForTimeout(900); }
       for (let k = 0; k < 3 && !(await opt.count()); k++) {
         try { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 2500 }); } catch { break; }
         await page.waitForTimeout(500);
