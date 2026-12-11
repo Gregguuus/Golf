@@ -683,7 +683,7 @@ function vToday() {
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
   try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
+    + cta + `<div class="mt"></div><div class="group"><a class="row" href="prix.html"><div class="ic">${I.flag}</div><div class="main"><div class="t">Où jouer ?</div><div class="s">Prix des golfs, essence comprise</div></div>${I.chev}</a></div><div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }

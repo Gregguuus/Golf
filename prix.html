@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06281d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Où jouer ? · Mon Golf</title>
+<link rel="stylesheet" href="prix/prix.css">
+</head>
+<body>
+<main>
+  <a class="back" href="./">‹ Mon Golf</a>
+  <h1>Où jouer ?</h1>
+  <p class="sub" id="maj">Chargement des prix…</p>
+  <div class="seg" role="group" aria-label="Nombre de trous"><button data-h="9">9 trous</button><button data-h="18">18 trous</button></div>
+  <div class="dates" id="dates" role="group" aria-label="Date"></div>
+  <details class="reg">
+    <summary>Réglages : lundis off et essence</summary>
+    <label>Premier lundi d’une série de 4 lundis off
+      <select id="debut"></select></label>
+    <div class="two">
+      <label>Essence (€/L)<input id="fuel" type="number" step="0.01" min="0.5" inputmode="decimal"></label>
+      <label>Conso (L/100 km)<input id="conso" type="number" step="0.1" min="2" inputmode="decimal"></label>
+    </div>
+    <p>Ces réglages restent sur ce téléphone.</p>
+  </details>
+  <div id="list" aria-live="polite"></div>
+  <p class="info">Prix publics GolfNow, par personne. Le prix du site de réservation fait foi. Essence : aller-retour, sans péage ni usure. Seuls les départs assez tôt pour finir de jour sont classés (18 trous jusqu’à 12 h 30, 9 trous jusqu’à 14 h 30). Roissy, Gonesse, Saint-Ouen et Bellefontaine ne sont pas relevés.</p>
+</main>
+<script src="prix/prix.js"></script>
+</body>
+</html>
