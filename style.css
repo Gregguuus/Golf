@@ -989,3 +989,8 @@ label.btn { cursor: pointer; }
 .cmp-ctl { display: grid; grid-template-columns: 52px 1fr; gap: 8px; align-items: center; }
 .cmp-ctl > button { height: 42px; border-radius: 10px; border: 0; background: #ffd23f; color: #111; font-weight: 900; font-size: 16px; }
 .cmp-leg { display: flex; gap: 18px; justify-content: center; font-size: 14px; opacity: .9; }
+
+.nb { display: flex; gap: 8px; margin-bottom: 14px; }
+.nb-main { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: var(--b); background: var(--yellow); color: var(--ink); box-shadow: var(--hard-s); font-size: 22px; }
+.nb-main span { display: grid; } .nb-main b { font-size: 15px; } .nb-main small { font-size: 13px; font-family: var(--read); }
+.nb-x { width: 40px; border: var(--b); background: var(--card); font-size: 22px; color: var(--ink); }
