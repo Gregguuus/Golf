@@ -34,13 +34,14 @@ try {
     const r = { golf: GOLF.id, date: iso, url: URL_R };
     try {
       const opt = page.getByRole('option', { name: nom });
-      const ouvert = async () => (await page.getByRole('option').count()) > 0;
+      const jours = page.getByRole('option', { name: /^(Choose|Not available)/ });
+      const ouvert = async () => (await jours.count()) > 0;
       if (!(await ouvert())) { await page.locator('#datePicker').click({ timeout: 5000, force: true }); await page.waitForTimeout(700); }
       for (let k = 0; k < 3 && !(await opt.count()); k++) {
         try { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 2500 }); } catch { break; }
         await page.waitForTimeout(500);
       }
-      if (!(await opt.count())) { r.erreur = `date absente du calendrier (${await page.getByRole('option').count()} jours affichés)`; }
+      if (!(await opt.count())) { r.erreur = `date absente du calendrier (${await jours.count()} jours affichés)`; }
       else if (/Not available/.test(await opt.first().getAttribute('aria-label') || '')) { r.horsFenetre = true; r.creneaux = []; }
       else {
         await opt.first().click({ timeout: 5000 });
