@@ -46,18 +46,19 @@ let lus = 0, rates = 0;
 for (const g of GOLFS) {
   for (const d of DATES) {
     const r = { golf: g.id, date: d.toISOString().slice(0, 10), url: url(g, d) };
-    try {
+    for (let essai = 1; essai <= 2; essai++) try {
       await page.goto('about:blank');
       await page.goto(r.url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await page.getByText(/\d{1,2}:\d\d ?[AP]M|no tee times|0 tee times|Pas de réservation/i).first().waitFor({ timeout: 15000 });
+      await page.getByText(/\d{1,2}:\d\d ?[AP]M|no tee times|0 tee times|Pas de réservation/i).first().waitFor({ timeout: essai * 15000 });
       await page.waitForTimeout(1500);
       const t = (await page.locator('body').innerText()).replace(/\s+/g, ' ');
       const attendu = new RegExp(`${MOIS[d.getUTCMonth()]} 0?${d.getUTCDate()}\\b`);
       const creneaux = lire(t);
       if (creneaux.length && !attendu.test(t)) throw new Error('date affichée différente');
       if (!creneaux.length && !/no tee times|0 tee times|Pas de réservation/i.test(t)) throw new Error('prix illisibles : ' + t.slice(0, 300));
-      r.creneaux = creneaux; lus++;
+      r.creneaux = creneaux; lus++; delete r.erreur; break;
     } catch (e) {
+      if (essai < 2) continue;
       r.erreur = String(e.message).slice(0, 400); rates++;
       if (rates <= 3) console.log(g.nom, r.date, r.erreur, (await page.locator('body').innerText().catch(() => '')).replace(/\s+/g, ' ').slice(0, 500));
     }

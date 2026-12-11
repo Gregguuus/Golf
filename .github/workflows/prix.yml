@@ -8,9 +8,10 @@ concurrency: { group: prix, cancel-in-progress: false }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 0 }
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install
@@ -19,9 +20,14 @@ jobs:
         working-directory: prix
       - run: node scrape.mjs
         working-directory: prix
-      - name: Publier prix.json
+      - name: Publier dans main et gh-pages (le site)
         run: |
           git config user.name bot && git config user.email bot@users.noreply.github.com
           git add prix/prix.json
           git diff --cached --quiet || git commit -m "prix $(date -u +%F)"
-          git pull --rebase origin main && git push
+          git pull --rebase origin main && git push origin HEAD:main
+          git fetch origin gh-pages
+          git checkout -B pages origin/gh-pages
+          git checkout main -- prix/prix.json
+          git diff --cached --quiet || git commit -m "prix $(date -u +%F)"
+          git push origin pages:gh-pages
