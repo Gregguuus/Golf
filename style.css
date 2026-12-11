@@ -990,6 +990,10 @@ label.btn { cursor: pointer; }
 .cmp-ctl > button { height: 42px; border-radius: 10px; border: 0; background: #ffd23f; color: #111; font-weight: 900; font-size: 16px; }
 .cmp-leg { display: flex; gap: 18px; justify-content: center; font-size: 14px; opacity: .9; }
 
+.nb { display: flex; gap: 8px; margin-bottom: 14px; }
+.nb-main { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: var(--b); background: var(--yellow); color: var(--ink); box-shadow: var(--hard-s); font-size: 22px; }
+.nb-main span { display: grid; } .nb-main b { font-size: 15px; } .nb-main small { font-size: 13px; font-family: var(--read); }
+.nb-x { width: 40px; border: var(--b); background: var(--card); font-size: 22px; color: var(--ink); }
 /* ================= Métronome ================= */
 .mt { padding: 0 16px 28px; }
 .mt .gh { margin-left: 0; }
@@ -1035,3 +1039,29 @@ label.btn { cursor: pointer; }
 .mt-pill button svg { width: 20px; height: 20px; color: var(--accent); }
 .mt-pill b { font-size: 18px; font-variant-numeric: tabular-nums; } .mt-pill span { color: var(--text2); font-size: 12px; }
 .mt-p-stop { color: #c8402f !important; font-weight: 600; border-left: .5px solid var(--sep) !important; }
+
+/* Télémètre : optique et étalonnage */
+.t-sub { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 2px; }
+.t-warn { font-style: normal; color: #ff9f43; font-weight: 800; }
+.t-act.auto { grid-template-columns: 2fr 1fr; }
+.t-go:disabled { opacity: .55; }
+.m-read #t-d { min-height: 1em; }
+
+/* Notes */
+.n-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; margin: 0 -2px; scrollbar-width: none; }
+.n-chips::-webkit-scrollbar { display: none; }
+.n-chips button { flex: none; border: 0; border-radius: 999px; padding: 7px 13px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 600; }
+.n-chips button.on { background: var(--accent); color: #fff; }
+.n-row { align-items: flex-start; }
+.n-row .main { cursor: pointer; }
+.n-row .n-t { white-space: normal; }
+.n-row .n-s { white-space: normal; }
+.n-note { font-size: 14px; color: var(--text2); margin-top: 4px; line-height: 1.35; }
+.n-row.done .n-t { color: var(--text2); text-decoration: line-through; text-decoration-color: var(--text3); }
+.n-chk { flex: none; width: 26px; height: 26px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--text3); background: none; color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; padding: 0; }
+.n-row.done .n-chk { background: var(--accent); border-color: var(--accent); }
+.n-go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; text-decoration: none; font-weight: 700; }
+.n-ta { width: 100%; border: 0; background: none; padding: 14px 16px; resize: vertical; outline: none; font: inherit; color: var(--text); }
+.t-quick { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 196px); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 4; }
+.t-quick button { border: 0; border-radius: 999px; padding: 8px 16px; background: #ffd23f; color: #111; font-weight: 800; font-size: 14px; }
+.t-quick button[hidden] { display: none; }

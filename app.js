@@ -528,17 +528,20 @@ function onMotion(e) {
 
 /* ================= Viseur caméra : réalité augmentée + télémètre ================= */
 // Réalité augmentée : GPS + boussole + inclinaison placent le drapeau sur l'image de la caméra.
-// Télémètre : un mât de drapeau mesure 2,13 m ; sa hauteur à l'écran donne la distance.
-const FLAG_H = 2.13;
-const V = { stream: null, heading: null, pitch: 90, raf: 0, top: 0.38, bottom: 0.62, zoom: 1 };
+// Télémètre : un mât de drapeau mesure ≈ 2,03 m ; sa hauteur à l'écran donne la distance (calcul exact dans optique.js, réglages dans tele.js).
+const V = { stream: null, heading: null, pitch: 90, gamma: 0, raf: 0, top: 0.38, bottom: 0.62, zoom: 1 };
 async function openViseur() {
   if (!geo) return;
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
       await DeviceOrientationEvent.requestPermission().catch(() => 'denied');
   } catch {}
-  try { V.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-  catch { return toast('Caméra non autorisée'); }
+  try {
+    V.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    // une caméra « triple » peut changer d'objectif en cours de route : on prend l'objectif grand-angle physique, dont la focale est connue
+    const lab = V.stream.getVideoTracks()[0].label, all = await navigator.mediaDevices.enumerateDevices().catch(() => []), w = Optique.pickLenses(all.filter((d) => d.kind === 'videoinput')).wide;
+    if (Optique.kindOfLabel(lab) !== 'wide' && w && w.deviceId) { V.stream.getTracks().forEach((t) => t.stop()); V.stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: w.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+  } catch { return toast('Caméra non autorisée'); }
   const vs = $('#viseur'); vs.classList.add('on');
   const v = $('#vs-video'); v.srcObject = V.stream; v.play().catch(() => {});
   window.addEventListener('deviceorientation', onOrient, true);
@@ -553,21 +556,21 @@ function onOrient(e) {
   if (typeof e.webkitCompassHeading === 'number') hd = e.webkitCompassHeading; // iPhone
   else if (e.absolute && e.alpha != null) hd = (360 - e.alpha) % 360;
   if (hd != null) V.heading = V.heading == null ? hd : V.heading + (((hd - V.heading + 540) % 360) - 180) * 0.25; // lissage
-  if (e.beta != null) V.pitch = e.beta;
+  if (e.beta != null) { V.pitch = e.beta; V.gamma = e.gamma || 0; }
 }
-function focalPx() { // focale en pixels à l'écran (caméra principale 1x, ~67° sur le grand côté du capteur)
+function focalPx() { // focale en pixels à l'écran : objectif principal du modèle d'iPhone choisi, corrigée par l'étalonnage (optique.js)
   const v = $('#vs-video'), ew = v.clientWidth, eh = v.clientHeight, vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
-  const sc = Math.max(ew / vw, eh / vh);
-  return ((Math.max(vw, vh) * sc) / 2 / Math.tan((67 * RAD) / 2)) * V.zoom;
+  const sc = Math.max(ew / vw, eh / vh), ts = tset();
+  return Optique.focalVideo(Optique.fEquiv(ts.model, 'wide'), 1, vw, vh, Optique.fuse(ts.cal.wide || [], 0.06).k) * sc * V.zoom;
 }
 function placeLines() {
   const h = $('#viseur').clientHeight;
   $('#vs-top').style.top = V.top * h + 'px'; $('#vs-bot').style.top = V.bottom * h + 'px';
-  const gap = Math.abs(V.bottom - V.top) * h, d = (FLAG_H * focalPx()) / Math.max(gap, 1);
-  $('#vs-range').innerHTML = gap > 6 ? `<small>Télémètre</small><b>${Math.round(d)} m</b>` : '';
+  const gap = Math.abs(V.bottom - V.top) * h, f = focalPx(), r = gap > 6 ? Optique.range({ H: tset().flagH, f, yTop: (Math.min(V.top, V.bottom) - 0.5) * h, yBot: (Math.max(V.top, V.bottom) - 0.5) * h, g: Optique.gravity(V.pitch, V.gamma), eye: 1.6 }) : null;
+  $('#vs-range').innerHTML = r ? `<small>Télémètre</small><b>${Math.round(r.d)} m</b>` : '';
 }
 function loopViseur() {
-  V.raf = requestAnimationFrame(loopViseur);
+  V.raf = requestAnimationFrame(loopViseur); placeLines();
   const o = S.pos || origin().p, pin = pinOf(), d = dist(o, pin);
   $('#vs-gps').innerHTML = `<small>Drapeau (GPS)</small><b>${Math.round(d)} m</b>`;
   const mkEl = $('#vs-flag'), arrow = $('#vs-dir'), W = $('#viseur').clientWidth, H = $('#viseur').clientHeight, f = focalPx();
@@ -678,8 +681,10 @@ function vToday() {
   else if (first) cta = `<button class="cta" data-a="pick" data-id="${first.id}"><div class="cta-k">${S.here ? 'Vous êtes sur le parcours' : 'Prêt à jouer ?'}</div><div class="cta-t">${esc(first.name)}</div><div class="cta-s">${first.mapped >= 9 ? 'Plan GPS satellite · distances au drapeau' : 'Carte de score'}${first.d != null && !S.here ? ' · ' + kmTxt(first.d) : ''}</div><span class="cta-go">Jouer ${I.chev}</span></button>`;
   else cta = `<div class="cta muted-cta"><div class="cta-k">Golfs</div><div class="cta-t">Base des golfs en préparation</div><div class="cta-s">Les parcours autour de Luzarches arrivent dans quelques minutes.</div></div>`;
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
+  try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
+  const notifBanner = !db.settings.push?.code && !db.settings.pushHide ? `<div class="nb"><button class="nb-main" data-a="push-sheet">🔔 <span><b>Notifications automatiques</b><small>Météo du matin, pluie dans l'heure, votre semaine</small></span></button><button class="nb-x" data-a="push-hide" aria-label="Masquer">×</button></div>` : '';
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
+    + notifBanner + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }
@@ -813,6 +818,8 @@ function sheetSettings() {
       <div class="gh">Mes données</div><div class="group plain">
         <button class="row" data-a="export"><div class="main"><div class="t" style="color:var(--accent)">Exporter une sauvegarde</div></div></button>
         <label class="row"><div class="main"><div class="t" style="color:var(--accent)">Restaurer une sauvegarde</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="gh">Notifications automatiques</div><div class="group plain">
+        <button class="row" data-a="push-sheet"><div class="main"><div class="t">Météo du matin, pluie dans l'heure, semaine</div><div class="s">${db.settings.push?.code ? 'Activées sur cet iPhone' : 'À activer une fois'}</div></div>${I.chev}</button></div>
       <div class="gh">Ouverture automatique au golf</div><div class="group plain">
         <button class="row" data-a="auto-help"><div class="main"><div class="t">Mon Golf s'ouvre tout seul à Mont Griffon</div><div class="s">Réglage de l'iPhone, une seule fois</div></div>${I.chev}</button></div>
       <div class="gh">Effacer mes historiques</div><div class="group plain">
