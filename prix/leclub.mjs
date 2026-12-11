@@ -33,7 +33,13 @@ try {
     const nom = new RegExp(`${JOURS[d.getUTCDay()]} ${d.getUTCDate()} ${MOIS[d.getUTCMonth()]} ${d.getUTCFullYear()}`);
     const r = { golf: GOLF.id, date: iso, url: URL_R };
     try {
-      let opt = page.getByRole('option', { name: nom });
+      const opt = page.getByRole('option', { name: nom });
+      const ouvert = async () => (await page.getByRole('option').count()) > 0;
+      if (!(await ouvert())) { await page.locator('#datePicker').click({ timeout: 5000, force: true }); await page.waitForTimeout(700); }
+      for (let k = 0; k < 3 && !(await opt.count()); k++) {
+        try { await page.getByRole('button', { name: 'Next Month' }).click({ timeout: 2500 }); } catch { break; }
+        await page.waitForTimeout(500);
+      }
       if (!(await opt.count())) {
         await page.locator('#datePicker').click({ timeout: 5000, force: true });
         await page.waitForTimeout(500);
@@ -43,7 +49,7 @@ try {
         }
         opt = page.getByRole('option', { name: nom });
       }
-      if (!(await opt.count())) { r.horsFenetre = true; r.creneaux = []; }
+      if (!(await opt.count())) { r.erreur = `date absente du calendrier (${await page.getByRole('option').count()} jours affichés)`; }
       else if (/Not available/.test(await opt.first().getAttribute('aria-label') || '')) { r.horsFenetre = true; r.creneaux = []; }
       else {
         await opt.first().click({ timeout: 5000 });
@@ -56,7 +62,6 @@ try {
     out.push(r);
     console.log(iso, r.erreur || (r.horsFenetre ? 'pas encore ouvert' : `${r.creneaux.length} créneaux ${r.creneaux.length ? 'dès ' + Math.min(...r.creneaux.map(c => c.p)) + ' €' : ''}`));
     // referme un calendrier resté ouvert
-    await page.keyboard.press('Escape').catch(() => {});
   }
 } catch (e) { console.log('échec général', e.message); }
 await browser.close();
