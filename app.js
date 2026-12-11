@@ -678,8 +678,10 @@ function vToday() {
   else if (first) cta = `<button class="cta" data-a="pick" data-id="${first.id}"><div class="cta-k">${S.here ? 'Vous êtes sur le parcours' : 'Prêt à jouer ?'}</div><div class="cta-t">${esc(first.name)}</div><div class="cta-s">${first.mapped >= 9 ? 'Plan GPS satellite · distances au drapeau' : 'Carte de score'}${first.d != null && !S.here ? ' · ' + kmTxt(first.d) : ''}</div><span class="cta-go">Jouer ${I.chev}</span></button>`;
   else cta = `<div class="cta muted-cta"><div class="cta-k">Golfs</div><div class="cta-t">Base des golfs en préparation</div><div class="cta-s">Les parcours autour de Luzarches arrivent dans quelques minutes.</div></div>`;
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
+  try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
+  const notifBanner = !db.settings.push?.code && !db.settings.pushHide ? `<div class="nb"><button class="nb-main" data-a="push-sheet">🔔 <span><b>Notifications automatiques</b><small>Météo du matin, pluie dans l'heure, votre semaine</small></span></button><button class="nb-x" data-a="push-hide" aria-label="Masquer">×</button></div>` : '';
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
+    + notifBanner + cta + `<div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }
@@ -812,6 +814,8 @@ function sheetSettings() {
       <div class="gh">Mes données</div><div class="group plain">
         <button class="row" data-a="export"><div class="main"><div class="t" style="color:var(--accent)">Exporter une sauvegarde</div></div></button>
         <label class="row"><div class="main"><div class="t" style="color:var(--accent)">Restaurer une sauvegarde</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div>
+      <div class="gh">Notifications automatiques</div><div class="group plain">
+        <button class="row" data-a="push-sheet"><div class="main"><div class="t">Météo du matin, pluie dans l'heure, semaine</div><div class="s">${db.settings.push?.code ? 'Activées sur cet iPhone' : 'À activer une fois'}</div></div>${I.chev}</button></div>
       <div class="gh">Ouverture automatique au golf</div><div class="group plain">
         <button class="row" data-a="auto-help"><div class="main"><div class="t">Mon Golf s'ouvre tout seul à Mont Griffon</div><div class="s">Réglage de l'iPhone, une seule fois</div></div>${I.chev}</button></div>
       <div class="gh">Effacer mes historiques</div><div class="group plain">
