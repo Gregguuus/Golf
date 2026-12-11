@@ -1,8 +1,21 @@
 // Service worker : l'app fonctionne même avec un réseau faible sur le parcours.
-const CACHE = 'mongolf-v46';
-const SHELL = ['./', 'index.html', 'style.css', 'icons.js', 'app.js', 'mesure.js', 'tele.js', 'ghost.js', 'coach.js', 'programme.js', 'dub.js', 'programme.pdf', 'entrainement.js', 'harada.js', 'metronome.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'courses/index.json'];
+const CACHE = 'mongolf-v49';
+const SHELL = ['./', 'index.html', 'style.css', 'icons.js', 'optique.js', 'app.js', 'mesure.js', 'tele.js', 'ghost.js', 'coach.js', 'programme.js', 'push.js', 'dub.js', 'programme.pdf', 'notes.js', 'entrainement.js', 'harada.js', 'metronome.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'courses/index.json'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
+/* Notifications automatiques (Web Push) : chaque message reçu doit afficher une notification (règle d'Apple) */
+self.addEventListener('push', (e) => {
+  let m = {}; try { m = e.data ? e.data.json() : {}; } catch { m = { body: e.data && e.data.text() }; }
+  e.waitUntil(Promise.all([
+    self.registration.showNotification(m.title || 'Mon Golf', { body: m.body || '', icon: 'icon-192.png', badge: 'icon-192.png', tag: m.tag || 'mongolf', data: { url: m.url || './' } }),
+    self.navigator && self.navigator.setAppBadge ? self.navigator.setAppBadge(1).catch(() => {}) : null,
+  ]));
+});
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then((ws) => { const w = ws.find((x) => x.url.startsWith(self.registration.scope)); return w ? w.focus() : clients.openWindow(url); }));
+});
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
