@@ -528,17 +528,20 @@ function onMotion(e) {
 
 /* ================= Viseur caméra : réalité augmentée + télémètre ================= */
 // Réalité augmentée : GPS + boussole + inclinaison placent le drapeau sur l'image de la caméra.
-// Télémètre : un mât de drapeau mesure 2,13 m ; sa hauteur à l'écran donne la distance.
-const FLAG_H = 2.13;
-const V = { stream: null, heading: null, pitch: 90, raf: 0, top: 0.38, bottom: 0.62, zoom: 1 };
+// Télémètre : un mât de drapeau mesure ≈ 2,03 m ; sa hauteur à l'écran donne la distance (calcul exact dans optique.js, réglages dans tele.js).
+const V = { stream: null, heading: null, pitch: 90, gamma: 0, raf: 0, top: 0.38, bottom: 0.62, zoom: 1 };
 async function openViseur() {
   if (!geo) return;
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function')
       await DeviceOrientationEvent.requestPermission().catch(() => 'denied');
   } catch {}
-  try { V.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
-  catch { return toast('Caméra non autorisée'); }
+  try {
+    V.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+    // une caméra « triple » peut changer d'objectif en cours de route : on prend l'objectif grand-angle physique, dont la focale est connue
+    const lab = V.stream.getVideoTracks()[0].label, all = await navigator.mediaDevices.enumerateDevices().catch(() => []), w = Optique.pickLenses(all.filter((d) => d.kind === 'videoinput')).wide;
+    if (Optique.kindOfLabel(lab) !== 'wide' && w && w.deviceId) { V.stream.getTracks().forEach((t) => t.stop()); V.stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: w.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }); }
+  } catch { return toast('Caméra non autorisée'); }
   const vs = $('#viseur'); vs.classList.add('on');
   const v = $('#vs-video'); v.srcObject = V.stream; v.play().catch(() => {});
   window.addEventListener('deviceorientation', onOrient, true);
@@ -553,21 +556,21 @@ function onOrient(e) {
   if (typeof e.webkitCompassHeading === 'number') hd = e.webkitCompassHeading; // iPhone
   else if (e.absolute && e.alpha != null) hd = (360 - e.alpha) % 360;
   if (hd != null) V.heading = V.heading == null ? hd : V.heading + (((hd - V.heading + 540) % 360) - 180) * 0.25; // lissage
-  if (e.beta != null) V.pitch = e.beta;
+  if (e.beta != null) { V.pitch = e.beta; V.gamma = e.gamma || 0; }
 }
-function focalPx() { // focale en pixels à l'écran (caméra principale 1x, ~67° sur le grand côté du capteur)
+function focalPx() { // focale en pixels à l'écran : objectif principal du modèle d'iPhone choisi, corrigée par l'étalonnage (optique.js)
   const v = $('#vs-video'), ew = v.clientWidth, eh = v.clientHeight, vw = v.videoWidth || 1080, vh = v.videoHeight || 1920;
-  const sc = Math.max(ew / vw, eh / vh);
-  return ((Math.max(vw, vh) * sc) / 2 / Math.tan((67 * RAD) / 2)) * V.zoom;
+  const sc = Math.max(ew / vw, eh / vh), ts = tset();
+  return Optique.focalVideo(Optique.fEquiv(ts.model, 'wide'), 1, vw, vh, Optique.fuse(ts.cal.wide || [], 0.06).k) * sc * V.zoom;
 }
 function placeLines() {
   const h = $('#viseur').clientHeight;
   $('#vs-top').style.top = V.top * h + 'px'; $('#vs-bot').style.top = V.bottom * h + 'px';
-  const gap = Math.abs(V.bottom - V.top) * h, d = (FLAG_H * focalPx()) / Math.max(gap, 1);
-  $('#vs-range').innerHTML = gap > 6 ? `<small>Télémètre</small><b>${Math.round(d)} m</b>` : '';
+  const gap = Math.abs(V.bottom - V.top) * h, f = focalPx(), r = gap > 6 ? Optique.range({ H: tset().flagH, f, yTop: (Math.min(V.top, V.bottom) - 0.5) * h, yBot: (Math.max(V.top, V.bottom) - 0.5) * h, g: Optique.gravity(V.pitch, V.gamma), eye: 1.6 }) : null;
+  $('#vs-range').innerHTML = r ? `<small>Télémètre</small><b>${Math.round(r.d)} m</b>` : '';
 }
 function loopViseur() {
-  V.raf = requestAnimationFrame(loopViseur);
+  V.raf = requestAnimationFrame(loopViseur); placeLines();
   const o = S.pos || origin().p, pin = pinOf(), d = dist(o, pin);
   $('#vs-gps').innerHTML = `<small>Drapeau (GPS)</small><b>${Math.round(d)} m</b>`;
   const mkEl = $('#vs-flag'), arrow = $('#vs-dir'), W = $('#viseur').clientWidth, H = $('#viseur').clientHeight, f = focalPx();
@@ -752,6 +755,7 @@ function searchPhoton(q) {
 }
 function vSwing() {
   return header('Swing')
+    + `<div class="group" style="margin-bottom:14px"><button class="row" data-a="metro"><div class="ic">${typeof METRO_ICON === 'string' ? METRO_ICON : ''}</div><div class="main"><div class="t">Métronome</div><div class="s">Tempo réglable : swing, putting, petit jeu</div></div>${I.chev}</button></div>`
     + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
         <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish, trajet des mains), <b>vous dit sa note et son conseil à voix haute</b>, puis relance le minuteur.</li><li>« Arrêter » affiche le <b>bilan de la série</b>.</li></ol>
         <div class="cc-w"><span>Compte à rebours</span>${[3, 5, 10].map((v) => `<button data-a="c-wait" data-v="${v}" class="${(db.settings.coach?.wait || 5) === v ? 'on' : ''}">${v} s</button>`).join('')}</div>

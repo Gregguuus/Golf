@@ -994,3 +994,74 @@ label.btn { cursor: pointer; }
 .nb-main { flex: 1; display: flex; align-items: center; gap: 12px; text-align: left; padding: 12px 14px; border: var(--b); background: var(--yellow); color: var(--ink); box-shadow: var(--hard-s); font-size: 22px; }
 .nb-main span { display: grid; } .nb-main b { font-size: 15px; } .nb-main small { font-size: 13px; font-family: var(--read); }
 .nb-x { width: 40px; border: var(--b); background: var(--card); font-size: 22px; color: var(--ink); }
+/* ================= Métronome ================= */
+.mt { padding: 0 16px 28px; }
+.mt .gh { margin-left: 0; }
+.mt-stage { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 8px 16px; text-align: center; }
+.mt-stage svg { width: 62%; max-width: 250px; height: auto; display: block; margin: 0 auto; }
+#mt-arm { transition: none; }
+.mt-read { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 4px; }
+.mt-num { display: grid; justify-items: center; min-width: 130px; }
+.mt-num input { width: 130px; border: 0; background: none; text-align: center; font-size: 64px; font-weight: 700; line-height: 1; color: var(--text); outline: none; padding: 0; -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+.mt-num input::-webkit-outer-spin-button, .mt-num input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.mt-num span { font-size: 15px; color: var(--text2); font-weight: 500; margin-top: 2px; }
+.mt-step { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--fill); color: var(--accent); font-size: 30px; font-weight: 400; line-height: 1; display: grid; place-items: center; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.mt-step:active { background: var(--fill2); }
+.mt-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 99px; background: var(--fill2); margin: 22px 0 6px; outline: none; accent-color: var(--accent); }
+.mt-range::-webkit-slider-thumb { -webkit-appearance: none; width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); border: .5px solid rgba(0,0,0,.08); }
+.mt-range::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); border: 0; }
+.mt-range.sm { margin: 0; width: 55%; }
+.mt-btns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 10px; margin-top: 14px; }
+.mt-btns .btn { font-size: 18px; }
+.mt-btns .btn.on { background: var(--red, #c8402f); }
+.mt-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 4px; scrollbar-width: none; }
+.mt-chips .chip { flex: none; display: grid; gap: 2px; text-align: left; border: 0; background: var(--card); box-shadow: var(--shadow); border-radius: 14px; padding: 10px 14px; color: var(--text); }
+.mt-chips .chip b { font-size: 15px; } .mt-chips .chip span { font-size: 12px; color: var(--text2); }
+.mt-chips .chip:active { background: var(--fill); }
+.mt-stepper { display: flex; align-items: center; gap: 14px; }
+.mt-stepper button { width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--fill); color: var(--accent); font-size: 22px; line-height: 1; }
+.mt-stepper b { min-width: 24px; text-align: center; font-size: 20px; font-variant-numeric: tabular-nums; }
+.field.col { flex-direction: column; align-items: stretch; justify-content: center; padding-top: 12px; padding-bottom: 12px; gap: 10px; }
+.field.col label small { color: var(--text2); font-weight: 400; font-size: 13px; }
+.mt-dots { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.mt-dot { width: 42px; border: 0; border-radius: 12px; background: var(--fill); color: var(--text2); font-weight: 700; font-size: 15px; display: grid; place-items: center; transition: transform .06s, background .06s; }
+.mt-dot.l2 { height: 56px; background: var(--accent); color: #fff; }
+.mt-dot.l1 { height: 42px; background: var(--accent-soft); color: var(--accent); }
+.mt-dot.l0 { height: 28px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--text3); color: var(--text3); }
+.mt-dot.hit { transform: scale(1.14); box-shadow: 0 0 0 3px var(--accent-soft), 0 2px 8px rgba(0,0,0,.2); }
+.mt-load { border: 0; background: none; text-align: left; color: inherit; padding: 0; }
+.mt-del { border: 0; background: none; color: var(--text3); width: 36px; height: 36px; display: grid; place-items: center; }
+.mt-del svg { width: 16px; height: 16px; }
+.mt-pill { position: fixed; left: 50%; bottom: calc(78px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 40; display: flex; align-items: stretch; background: var(--card); box-shadow: 0 4px 22px rgba(0,0,0,.28); border-radius: 99px; overflow: hidden; transition: opacity .2s, transform .2s; }
+.mt-pill.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.mt-pill.flash { background: var(--accent-soft); }
+.mt-pill button { border: 0; background: none; color: var(--text); display: flex; align-items: center; gap: 7px; padding: 11px 16px; font-size: 15px; }
+.mt-pill button svg { width: 20px; height: 20px; color: var(--accent); }
+.mt-pill b { font-size: 18px; font-variant-numeric: tabular-nums; } .mt-pill span { color: var(--text2); font-size: 12px; }
+.mt-p-stop { color: #c8402f !important; font-weight: 600; border-left: .5px solid var(--sep) !important; }
+
+/* Télémètre : optique et étalonnage */
+.t-sub { display: block; font-size: 13px; font-weight: 600; opacity: .85; margin-top: 2px; }
+.t-warn { font-style: normal; color: #ff9f43; font-weight: 800; }
+.t-act.auto { grid-template-columns: 2fr 1fr; }
+.t-go:disabled { opacity: .55; }
+.m-read #t-d { min-height: 1em; }
+
+/* Notes */
+.n-chips { display: flex; gap: 6px; overflow-x: auto; padding: 4px 2px 2px; margin: 0 -2px; scrollbar-width: none; }
+.n-chips::-webkit-scrollbar { display: none; }
+.n-chips button { flex: none; border: 0; border-radius: 999px; padding: 7px 13px; background: var(--fill); color: var(--text); font-size: 15px; font-weight: 600; }
+.n-chips button.on { background: var(--accent); color: #fff; }
+.n-row { align-items: flex-start; }
+.n-row .main { cursor: pointer; }
+.n-row .n-t { white-space: normal; }
+.n-row .n-s { white-space: normal; }
+.n-note { font-size: 14px; color: var(--text2); margin-top: 4px; line-height: 1.35; }
+.n-row.done .n-t { color: var(--text2); text-decoration: line-through; text-decoration-color: var(--text3); }
+.n-chk { flex: none; width: 26px; height: 26px; margin-top: 1px; border-radius: 50%; border: 2px solid var(--text3); background: none; color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; padding: 0; }
+.n-row.done .n-chk { background: var(--accent); border-color: var(--accent); }
+.n-go { flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; text-decoration: none; font-weight: 700; }
+.n-ta { width: 100%; border: 0; background: none; padding: 14px 16px; resize: vertical; outline: none; font: inherit; color: var(--text); }
+.t-quick { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top) + 196px); display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 4; }
+.t-quick button { border: 0; border-radius: 999px; padding: 8px 16px; background: #ffd23f; color: #111; font-weight: 800; font-size: 14px; }
+.t-quick button[hidden] { display: none; }

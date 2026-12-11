@@ -44,9 +44,10 @@ const drillStats = (id) => { const ss = db.sessions.filter((s) => (s.drills || [
 
 /* ================= Écran Entraînement ================= */
 function vTrain() {
-  const seg = `<div class="seg" style="margin-bottom:6px">${[['journal', 'Journal'], ['stats', 'Stats'], ['prog', 'Programme'], ['ex', 'Exercices']].map(([k, l]) => `<button data-a="t-seg" data-v="${k}" class="${E.seg === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg" style="margin-bottom:6px">${[['journal', 'Journal'], ['stats', 'Stats'], ['prog', 'Programme'], ['ex', 'Exercices'], ['notes', 'Notes']].map(([k, l]) => `<button data-a="t-seg" data-v="${k}" class="${E.seg === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
   if (!sigKey() && E.seg === 'ex') return header('Entraînement') + seg + `<div class="card pad mt" style="text-align:center"><b>Vos exercices viennent de vos signets Instagram « Golf »</b><p class="muted" style="font-size:15px">Collez une fois votre lien personnel Signets pour les afficher ici.</p><div class="btns"><button class="btn" data-a="sig-link">Relier mes signets</button></div></div>`;
   if (E.seg === 'ex') { loadGolfSignets(); return header('Entraînement') + seg + exercisesHTML(); }
+  if (E.seg === 'notes') return header('Notes') + seg + notesHTML();
   if (E.seg === 'prog') return header('Entraînement') + seg + programmeHTML();
   if (E.seg === 'stats') return header('Entraînement') + seg + statsHTML();
   const pl = plan().map(sigById).filter(Boolean);
