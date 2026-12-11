@@ -995,8 +995,8 @@ label.btn { cursor: pointer; }
 .nb-main span { display: grid; } .nb-main b { font-size: 15px; } .nb-main small { font-size: 13px; font-family: var(--read); }
 .nb-x { width: 40px; border: var(--b); background: var(--card); font-size: 22px; color: var(--ink); }
 /* ================= Métronome ================= */
-.mt { padding: 0 16px 28px; }
-.mt .gh { margin-left: 0; }
+.mt-wrap { padding: 0 16px 28px; }
+.mt-wrap .gh { margin-left: 0; }
 .mt-stage { background: var(--card); border-radius: var(--r); box-shadow: var(--shadow); padding: 14px 8px 16px; text-align: center; }
 .mt-stage svg { width: 62%; max-width: 250px; height: auto; display: block; margin: 0 auto; }
 #mt-arm { transition: none; }

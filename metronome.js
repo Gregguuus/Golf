@@ -151,7 +151,7 @@ function openMetro() {
   MT.open = true; mtPill();
   const st = MT.st;
   openSheet(sheetHead('Métronome', '', 'Fermer') + `
-    <div class="mt">
+    <div class="mt-wrap">
       <div class="mt-stage">
         <svg viewBox="0 0 200 124" aria-hidden="true"><path d="M30 118h140" stroke="var(--text3)" stroke-width="3" stroke-linecap="round"/>
           <g id="mt-arm" transform="rotate(30 100 112)"><line x1="100" y1="112" x2="100" y2="22" stroke="var(--text2)" stroke-width="3" stroke-linecap="round"/><circle cx="100" cy="34" r="10" fill="var(--accent)"/></g>
