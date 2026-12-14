@@ -683,7 +683,7 @@ function vToday() {
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
   try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<div class="mt"></div><div class="group"><a class="row" href="prix.html"><div class="ic">${I.flag}</div><div class="main"><div class="t">Où jouer ?</div><div class="s">Prix des golfs, essence comprise</div></div>${I.chev}</a></div><div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
+    + cta + `<button class="brand-photo" data-a="tab" data-t="swing" style="background-image:url(img/swing-3.jpg)"><span>Mon swing</span><em>Filmer et analyser</em></button><div class="mt"></div><div class="group"><a class="row" href="prix.html"><div class="ic">${I.flag}</div><div class="main"><div class="t">Où jouer ?</div><div class="s">Prix des golfs, essence comprise</div></div>${I.chev}</a></div><div class="mt"></div>` + heroHTML() + (typeof haradaCard === 'function' ? haradaCard() : '')
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }
@@ -754,6 +754,7 @@ function searchPhoton(q) {
 }
 function vSwing() {
   return header('Swing')
+    + `<div class="swing-strip">${[['2','Montée'],['3','Haut de montée'],['4','Finish']].map(([n, l]) => `<figure><img src="img/swing-${n}.jpg" alt="${l}" loading="lazy"><figcaption>${l}</figcaption></figure>`).join('')}</div>`
     + `<div class="group" style="margin-bottom:14px"><button class="row" data-a="metro"><div class="ic">${typeof METRO_ICON === 'string' ? METRO_ICON : ''}</div><div class="main"><div class="t">Métronome</div><div class="s">Tempo réglable : swing, putting, petit jeu</div></div>${I.chev}</button></div>`
     + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
         <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish, trajet des mains), <b>vous dit sa note et son conseil à voix haute</b>, puis relance le minuteur.</li><li>« Arrêter » affiche le <b>bilan de la série</b>.</li></ol>
