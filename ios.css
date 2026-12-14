@@ -1,0 +1,116 @@
+/* =====================================================================
+   THÈME iOS : sobre, lumineux, à la Apple. Chargé en dernier : il remplace
+   le thème « brut » et le thème sapin/sable de style.css.
+   ===================================================================== */
+:root, :root:not(.x) {
+  --bg: #f2f2f7; --card: #ffffff; --card2: #f2f2f7; --ink: #1c1c1e; --ink2: #1e7f43;
+  --text: #000; --text2: #6c6c70; --text3: #aeaeb2; --sep: rgba(60,60,67,.2);
+  --fill: rgba(118,118,128,.12); --fill2: rgba(118,118,128,.2);
+  --accent: #1e7f43; --accent-soft: #e3f3e9; --gold: #1e7f43;
+  --yellow: #e3f3e9; --sand: #ffffff; --mint: #e3f3e9; --pink: #fde8e6;
+  --red: #ff3b30; --green: #30a05a; --blue: #0a84ff; --orange: #ff9f0a;
+  --bar: rgba(249,249,251,.86);
+  --r: 18px; --b: 0 solid transparent;
+  --shadow: 0 1px 2px rgba(0,0,0,.04), 0 6px 20px rgba(0,0,0,.05);
+  --hard: var(--shadow); --hard-s: var(--shadow);
+  --serif: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", system-ui, sans-serif;
+  --read: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) { :root, :root:not(.x) { --bg: #f2f2f7; --card: #fff; --text: #000; --text2: #6c6c70; --accent: #1e7f43; } }
+html, body { background: var(--bg); }
+body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif; color: var(--text); letter-spacing: -.01em; }
+main { max-width: 680px; }
+
+/* Titres : grands titres iOS */
+.lt { padding: 22px 4px 12px; }
+.lt h1 { font-family: var(--serif); font-weight: 700; text-transform: none; font-size: 34px; letter-spacing: -.022em; line-height: 1.08; }
+.eyebrow { background: none; color: var(--text2); padding: 0; border: 0; font-size: 13px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; margin-bottom: 2px; }
+.sec { font-family: var(--serif); font-weight: 700; text-transform: none; font-size: 22px; letter-spacing: -.02em; margin: 30px 4px 10px; }
+.sec a, .sec button { font-family: inherit; font-size: 17px; font-weight: 400; text-transform: none; letter-spacing: 0; color: var(--accent); border-bottom: 0 !important; padding: 0; }
+.foot, .row .s, .prog-b, .prog-steps, .hi-plus, .hi-mat, .st-tip, .week ul, .legal, .hx-why, .ph-d, .wk-sum p, .empty, .cta-s, .sz-top em { font-family: inherit; }
+.foot { font-size: 13px; color: var(--text2); }
+.gh { font-weight: 400; text-transform: uppercase; font-size: 13px; letter-spacing: .02em; color: var(--text2); }
+.icon-btn { background: var(--fill); border: 0; box-shadow: none; color: var(--accent); width: 36px; height: 36px; }
+
+/* Cartes et listes groupées */
+.card, .group, .tile, .peek, .ex-card, .hb, .home-cta, .home-i, .harada-card, .gc {
+  background: var(--card); border: 0; border-radius: var(--r); box-shadow: var(--shadow);
+}
+.row + .row::before, .field + .field::before { border-top: .5px solid var(--sep); opacity: 1; }
+.row .t { font-weight: 500; }
+.row .ic { border: 0; border-radius: 9px; background: var(--accent); color: #fff; }
+.row .chev { color: var(--text3); }
+.row .del { color: var(--red); }
+.tile { padding: 16px 14px; }
+.tile b { font-family: var(--serif); font-weight: 700; text-transform: none; font-size: 28px; letter-spacing: -.02em; }
+.tile span { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--text2); }
+.pill { background: var(--fill); border: 0; border-radius: 999px; font-weight: 600; text-transform: none; font-size: 12px; letter-spacing: 0; color: var(--text2); }
+.pill.acc, .pill.gps { background: var(--accent-soft); color: var(--accent); }
+
+/* Boutons */
+.btn { background: var(--accent); color: #fff; border: 0; border-radius: 14px; box-shadow: none; font-weight: 600; text-transform: none; letter-spacing: -.01em; font-size: 17px; padding-top: 14px; padding-bottom: 14px; }
+.btn:active { transform: scale(.98); box-shadow: none; opacity: .85; }
+.btn.gray, .btn.tinted { background: var(--accent-soft); color: var(--accent); }
+.btn.danger { background: #fde8e6; color: var(--red); border: 0; box-shadow: none; }
+.btn.small { border-radius: 999px; box-shadow: none; padding: 8px 14px; font-size: 14px; }
+.btn.gold { background: var(--accent); color: #fff; }
+
+/* Segments */
+.seg { background: var(--fill); border: 0; border-radius: 10px; padding: 2px; gap: 0; box-shadow: none; overflow: visible; }
+.seg button { border-radius: 8px; padding: 7px 2px; font-size: 13px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.seg button + button { border-left: 0; }
+.seg button.on { background: #fff; color: var(--text); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14), 0 0 0 .5px rgba(0,0,0,.04); }
+.chips button, .n-chips button { border: 0; background: var(--fill); font-weight: 500; }
+.chips button.on, .n-chips button.on { background: var(--accent); color: #fff; }
+
+/* Barre d'onglets : translucide, floutée */
+.tabbar { background: var(--bar); border-top: .5px solid var(--sep); -webkit-backdrop-filter: saturate(180%) blur(22px); backdrop-filter: saturate(180%) blur(22px); }
+.tabbar button { padding: 9px 0 7px; color: var(--text3) !important; font-size: 10.5px; font-weight: 500; text-transform: none; letter-spacing: 0; gap: 3px; background: none !important; }
+.tabbar button.on { color: var(--accent) !important; background: none !important; font-weight: 600; }
+.tabbar button svg { width: 25px; height: 25px; }
+
+/* Feuilles */
+.sheet { background: var(--bg); border-top: 0; border-radius: 14px 14px 0 0; }
+.sheet .grab { background: rgba(60,60,67,.3); }
+.sheet-head h2 { font-family: var(--serif); font-weight: 600; text-transform: none; font-size: 17px; }
+.sheet-head button { color: var(--accent); font-weight: 400; text-transform: none; font-size: 17px; letter-spacing: 0; }
+.sheet-head button.r { background: none; color: var(--accent); border: 0; padding: 0; font-weight: 600; }
+.toast { background: rgba(40,40,42,.94); color: #fff; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); }
+
+/* Carte « Prêt à jouer » : photo + dégradé vert */
+.cta { background: linear-gradient(160deg, #23935a, #0d4a2a 75%); color: #fff; border: 0; border-radius: 22px; box-shadow: 0 12px 30px rgba(13,74,42,.28); padding: 20px 20px 22px; }
+.cta::after { display: block; }
+.cta-k { color: #fff; background: rgba(255,255,255,.18); border: 0; border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+.cta-t { font-family: var(--serif); font-weight: 700; text-transform: none; font-size: 28px; letter-spacing: -.02em; line-height: 1.1; margin-top: 10px; }
+.cta-s { color: rgba(255,255,255,.82); opacity: 1; font-size: 15px; }
+.cta-go { background: #fff; color: #0d4a2a; border-radius: 999px; text-transform: none; letter-spacing: -.01em; font-size: 15px; font-weight: 600; }
+.cta-go .chev { color: #0d4a2a; }
+
+/* Météo */
+.hero { background: linear-gradient(165deg, #2a7fb8, #17496f); border: 0; border-radius: 22px; box-shadow: 0 12px 30px rgba(23,73,111,.25); }
+.hero .temp { font-family: var(--serif); font-weight: 600; letter-spacing: -.03em; }
+.hero .metrics { border-radius: 14px; background: none; gap: 8px; }
+.hero .metrics div { background: rgba(255,255,255,.14); border-radius: 12px; }
+.hero .metrics small { color: rgba(255,255,255,.75); text-transform: none; font-weight: 500; letter-spacing: 0; }
+.hero .tip svg { color: #fff; }
+.rain1h { border-radius: 12px; border: 0; background: rgba(255,255,255,.14); }
+
+/* Cartes d'objectifs et blocs chiffres */
+.sz-hero, .st-hero, .ob, .hx-goal { background: linear-gradient(160deg, #23935a, #0d4a2a); color: #fff; border: 0; border-radius: 22px; box-shadow: 0 12px 30px rgba(13,74,42,.22); }
+.sz-top span, .st-k { opacity: .8; font-weight: 500; }
+.sz-big, .st-big, .hx-g, .hx-idx b, .prog-t, .peek b, .m-big, .hx-title, .hc-goal, .pillar-head b { font-family: var(--serif); font-weight: 700; text-transform: none; letter-spacing: -.02em; }
+.sz-row > div, .st-row > div, .ob-boxes div { background: rgba(255,255,255,.14); color: #fff; border-radius: 12px; }
+.sz-row b, .st-row b, .mnav b, .st-h, .tstat-h, .mhead b, .gc-n { font-family: var(--serif); font-weight: 600; text-transform: none; }
+.sz-bar i, .wk-bar i, .tstat-track i { background: var(--accent); }
+.h-check.on .cb { background: var(--accent); }
+.ring circle[stroke="var(--gold)"] { stroke: var(--accent); }
+.wk-sum p { background: var(--accent-soft); }
+.h14 button.full { background: var(--accent); } .h14 button.part { background: var(--accent-soft); }
+
+/* Bandeau icône de l'app sur l'accueil */
+.brand-photo { width: 100%; height: 150px; border-radius: 20px; background-size: cover; background-position: 50% 30%; box-shadow: var(--shadow); margin: 8px 0 4px; position: relative; overflow: hidden; }
+.brand-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(0,0,0,.55)); }
+.brand-photo span { position: absolute; left: 16px; bottom: 12px; z-index: 1; color: #fff; font-weight: 700; font-size: 20px; letter-spacing: -.02em; }
+.hd-badge, .st-edit, .ob-k button { border-radius: 999px; background: rgba(255,255,255,.2); color: #fff; padding: 5px 12px; letter-spacing: 0; font-weight: 600; }
+[class*="-k"] { letter-spacing: .01em; }
