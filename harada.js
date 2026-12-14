@@ -186,10 +186,7 @@ function vHarada() {
     <div class="group plain">${h.routines.map((r, i) => `<button class="row h-check ${today.r.includes(i) ? 'on' : ''}" data-a="h-routine" data-i="${i}"><span class="cb"></span><div class="main"><div class="t">${esc(r)}</div></div></button>`).join('')}</div>
     <button class="home-cta" data-a="h-home">💡 <span><b>Idées pour s'entraîner à la maison</b><small>Sans filet, sans balle qui vole · 5 min chacune</small></span>${I.chev}</button>
     <div class="h14">${last14}</div><p class="foot" style="text-align:center;margin-top:6px">Touchez un jour pour modifier ses routines et son journal.</p>
-    <div class="group plain mt"><div class="field col"><textarea id="h-note" placeholder="Mon journal du jour : ce que j'ai fait, ce que j'ai appris, ce que je ferai demain…">${esc(today.note)}</textarea></div></div>
-    <h2 class="sec">Mon tableau · 64 actions <span class="muted" style="font-family:inherit;font-size:15px;font-weight:500">${total}/64</span></h2>
-    <div class="hgrid">${blocks}</div>
-    <p class="foot">Touchez un pilier pour voir ses 8 actions et cocher celles qui sont devenues des habitudes. Méthode de Takashi Harada : un objectif, 8 piliers, 64 actions, des routines quotidiennes et un journal.</p>`;
+    <div class="group plain mt"><div class="field col"><textarea id="h-note" placeholder="Mon journal du jour : ce que j'ai fait, ce que j'ai appris, ce que je ferai demain…">${esc(today.note)}</textarea></div></div>`;
 }
 
 /* Feuilles */
