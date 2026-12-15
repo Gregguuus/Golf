@@ -23,7 +23,16 @@ async function loadGolfSignets() {
   try {
     const m = await SG.json('signets/data/meta.bin');
     let ov = {}; try { ov = JSON.parse(localStorage.getItem('sg-ov') || '{}'); } catch {}
-    E.golf = m.b.map((x) => ({ id: x.id, url: x.u, author: x.a, title: x.t || '', snippet: x.s || '', category: ov[x.a] || x.c, tp: x.tp, ts: x.ts || 0, caption: x.cap || '' }))
+    const base = m.b.map((x) => ({ id: x.id, url: x.u, author: x.a, title: x.t || '', snippet: x.s || '', category: ov[x.a] || x.c, tp: x.tp, ts: x.ts || 0, caption: x.cap || '' }));
+    // Signets ajoutés depuis la page Signets (via GitHub, déchiffrés ici) puis ajouts locaux pas encore synchronisés
+    const have = new Set(base.map((b) => b.url));
+    try {
+      const L = await (await fetch('signets/adds/list.json', { cache: 'no-cache' })).json();
+      const ex = (await Promise.all(L.map((id) => SG.addRecord('signets/adds/' + encodeURIComponent(id) + '.json').catch(() => null)))).filter(Boolean);
+      ex.forEach((r) => { if (!have.has(r.u)) { have.add(r.u); base.push({ id: r.id, url: r.u, author: r.a, title: r.t || '', snippet: r.s || '', category: ov[r.a] || r.c, ts: r.ts || 0, caption: r.cap || '' }); } });
+    } catch {}
+    try { JSON.parse(localStorage.getItem('sg-add') || '[]').forEach((r) => { if (!have.has(r.url)) { have.add(r.url); base.push({ id: r.id, url: r.url, author: r.author, title: r.title || '', snippet: r.snippet || '', category: ov[r.author] || r.category, ts: r.ts || 0, caption: r.caption || '' }); } }); } catch {}
+    E.golf = base
       .filter((b) => b.category === 'Golf').map((b) => ({ ...b, theme: themeOf(b) })).sort((a, b) => b.ts - a.ts);
   } catch (e) { E.err = String(e.message || e); }
   E.loading = false;
