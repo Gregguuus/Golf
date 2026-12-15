@@ -58,6 +58,12 @@ function load() {
   for (const k of ['clubs', 'insta', 'instaCollection', 'reminders']) delete db[k];
   if ((d.v || 1) < 2) { db.rounds = (db.rounds || []).map(migrateRound).filter(Boolean); db.activeRound = migrateRound(db.activeRound); }
   db.v = 3;
+  // Reconstitution unique (historique perdu en décembre 2026) : totaux d'entraînement donnés par l'utilisateur
+  if (!db.recon26 && !db.sessions.some((x) => x.date >= '2026-11-01' && x.date <= '2026-12-31')) {
+    db.sessions.push({ id: 'recon-nov26', type: 'Practice', date: '2026-11-30', duration: 1080, feeling: 3, notes: 'Total de novembre (reconstitué : 18 h)', drills: [] },
+      { id: 'recon-dec26', type: 'Practice', date: '2026-12-13', duration: 510, feeling: 3, notes: 'Total de décembre jusqu\'au 14 (reconstitué : 8 h 30)', drills: [] });
+  }
+  db.recon26 = true;
 }
 function migrateRound(r) {
   if (!r) return null;
@@ -816,6 +822,7 @@ function sheetSettings() {
         <div class="field"><label for="o-auto">Ouvrir le plan GPS en arrivant au golf</label><span class="switch"><input type="checkbox" id="o-auto" ${db.settings.auto ? 'checked' : ''}><span></span></span></div>
         <div class="field"><label for="o-wake">Garder l'écran allumé en partie</label><span class="switch"><input type="checkbox" id="o-wake" ${db.settings.wake ? 'checked' : ''}><span></span></span></div></div>
       <div class="gh">Mes données</div><div class="group plain">
+        <button class="row" data-a="bk-sheet"><div class="main"><div class="t" style="color:var(--accent)">Sauvegarde automatique</div><div class="s">${(typeof BK !== 'undefined' && BK.cfg) ? 'Activée' : 'À activer : vos données ne se perdront plus'}</div></div></button>
         <button class="row" data-a="export"><div class="main"><div class="t" style="color:var(--accent)">Exporter une sauvegarde</div></div></button>
         <label class="row"><div class="main"><div class="t" style="color:var(--accent)">Restaurer une sauvegarde</div></div><input type="file" id="import" accept="application/json,.json" hidden></label></div>
       <div class="gh">Alertes au golf</div><div class="group plain">
