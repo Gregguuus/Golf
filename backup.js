@@ -38,3 +38,11 @@ Object.assign(A, {
     catch { toast('Aucune sauvegarde trouvée'); }
   },
 });
+
+/* Configuration en un lien : https://…/Golf/#bk=depot|jeton — le lien est lu une fois puis effacé de la barre d'adresse */
+(function () {
+  const m = location.hash.match(/^#bk=([^|]+)\|(.+)$/); if (!m) return;
+  try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+  BK.cfg = { repo: decodeURIComponent(m[1]), token: decodeURIComponent(m[2]) };
+  setTimeout(() => bkPush(true).then(() => { if (typeof render === 'function') render(); }), 1200);
+})();
