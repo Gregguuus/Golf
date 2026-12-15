@@ -20,7 +20,7 @@ save = function () { _save0.apply(this, arguments); if (BK.cfg) { clearTimeout(B
 function sheetBackup() {
   const c = BK.cfg || {};
   openSheet(sheetHead('Sauvegarde automatique') + `<div class="pad"><p class="foot" style="margin:0 0 12px">Chaque modification est copiée toute seule dans un dépôt GitHub privé. Si l'app est supprimée, vous retrouvez tout en la restaurant.</p>
-    <div class="group plain"><div class="field col"><label class="lbl-sm" style="margin:0">Dépôt privé (ex. Gregguuus/golf-donnees)</label><input id="bk-repo" value="${esc(c.repo || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+    <div class="group plain"><div class="field col"><label class="lbl-sm" style="margin:0">Dépôt privé (ex. Gregguuus/golf-donnees)</label><input id="bk-repo" value="${esc(c.repo || 'Gregguuus/golf-donnees')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
     <div class="field col"><label class="lbl-sm" style="margin:0">Jeton GitHub (droit « Contents » en lecture-écriture sur ce dépôt)</label><input id="bk-token" type="password" value="${esc(c.token || '')}" autocapitalize="off" autocorrect="off" spellcheck="false"></div></div>
     <p class="foot">${c.last ? 'Dernière sauvegarde : ' + new Date(c.last).toLocaleString('fr-FR') : 'Aucune sauvegarde pour le moment.'}</p>
     <button class="btn" data-a="bk-save" style="width:100%;margin-top:8px">Activer et sauvegarder</button>
