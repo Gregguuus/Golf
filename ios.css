@@ -123,3 +123,5 @@ main { max-width: 680px; }
 .swing-strip img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 55%; display: block; }
 .swing-strip figcaption { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 8px 7px; color: #fff; font-size: 12px; font-weight: 600; text-align: center; background: linear-gradient(transparent, rgba(0,0,0,.6)); }
 .brand-photo { background-position: 50% 47% !important; }
+#bk-repo, #bk-token { width: 100%; border: 0; background: var(--fill); border-radius: 10px; padding: 11px 12px; margin-top: 8px; font-size: 16px; outline: none; }
+.field.col .lbl-sm { text-transform: none; letter-spacing: 0; font-size: 13px; }
