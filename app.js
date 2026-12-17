@@ -759,7 +759,8 @@ function searchPhoton(q) {
   }, 450);
 }
 const ANALYSES = [
-  { id: 'mon-debut-de-swing', title: 'Mon début de swing', sub: 'Pieds, départ, bras gauche · mes 8 swings · 17 déc.' },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 'swing-' + n, title: 'Swing ' + n, sub: 'Mon début, ma montée, ce qu\'il faut corriger · rouge = moi, vert = cible' })),
+  { id: 'mon-debut-de-swing', title: 'Mon début de swing (les 8 d\'un coup)', sub: 'Pieds, départ, bras gauche · 17 déc.' },
 ];
 function analysesHTML() {
   return ANALYSES.map((a) => `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div><video controls playsinline preload="none" poster="analyses/${a.id}.jpg" src="analyses/${a.id}.mp4"></video></div>`).join('');
