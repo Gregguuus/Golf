@@ -134,12 +134,43 @@ function drawTL(t){const W=tl.clientWidth*2,H=tl.clientHeight*2;if(tl.width!==W)
 let tdrag=false;function seekTL(e){const r=tl.getBoundingClientRect();const f=Math.max(0,Math.min(1,((e.clientX-r.left)-10)/(r.width-20)));v.pause();$('play').textContent='▶';v.currentTime=f*D[cur].dur}
 tl.addEventListener('pointerdown',e=>{tdrag=true;tl.setPointerCapture(e.pointerId);seekTL(e)});tl.addEventListener('pointermove',e=>{if(tdrag)seekTL(e)});tl.addEventListener('pointerup',()=>tdrag=false);
 function frame(){const t=v.currentTime;draw3(t);drawOv(t);ui(t);drawTL(t);requestAnimationFrame(frame)}
-function load(n){cur=n;[...sw.children].forEach((b,i)=>b.classList.toggle('on',i+1===n));v.src='swing-'+n+'.mp4';v.playbackRate=spd;v.load();rebuildTrails();v.onloadedmetadata=()=>{v.currentTime=D[n].phases[0];resize()};$('play').textContent='▶'}
+function load(n){cur=n;try{renderData()}catch(e){}[...sw.children].forEach((b,i)=>b.classList.toggle('on',i+1===n));v.src='swing-'+n+'.mp4';v.playbackRate=spd;v.load();rebuildTrails();v.onloadedmetadata=()=>{v.currentTime=D[n].phases[0];resize()};$('play').textContent='▶'}
 function goPhase(i){v.pause();$('play').textContent='▶';v.currentTime=D[cur].phases[i]}
 $('play').onclick=()=>{if(v.paused){if(v.currentTime>=D[cur].dur-0.05)v.currentTime=0;v.playbackRate=spd;v.play();$('play').textContent='❚❚'}else{v.pause();$('play').textContent='▶'}};
 v.onended=()=>{$('play').textContent='▶'};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{spd=+b.dataset.sp;v.playbackRate=spd;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
 document.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{const m=b.dataset.vm;document.querySelectorAll('[data-vm]').forEach(x=>x.classList.toggle('on',x===b));$('stage').className='stage '+(m==='both'?'both':'one');$('vbox').style.display=m==='3d'?'none':'';$('tbox').style.display=m==='video'?'none':'';setTimeout(resize,50)});
+
+// ===== Mes données =====
+const ST=await (await fetch('stats.json')).json();
+const MET=[
+ ['tempo','Rythme montée ↔ descente','',2.8,3.2,1,'Monte lentement, descends plus vite : vise 3 pour 1.'],
+ ['epaules','Rotation des épaules','°',80,100,0,'Tourne le dos vers la cible en haut de montée.'],
+ ['hanches','Rotation des hanches','°',35,50,0,'Laisse les hanches tourner plus en montée (sans les bloquer).'],
+ ['xfactor','Écart épaules – hanches','°',35,50,0,'Les épaules tournent plus que les hanches : c’est ta réserve de puissance.'],
+ ['bras_haut','Bras gauche en haut','°',150,180,0,'Garde le bras gauche long, pas plié, au sommet.'],
+ ['bras_impact','Bras gauche à l’impact','°',165,180,0,'Bras gauche bien tendu au moment de toucher la balle.'],
+ ['tete','Tête : bouge de côté','%',0,4,1,'Garde la tête immobile jusqu’à l’impact.'],
+ ['glisse_impact','Hanches vers la cible','%',3,9,1,'Les hanches avancent un peu vers la cible en descente.'],
+ ['genou_a','Genoux fléchis (adresse)','°',145,160,0,'Plie un peu plus les genoux au départ (angle plus petit = plus fléchi).'],
+ ['ecart','Mains–genoux à l’impact','',-5,8,0,'Plus c’est grand, plus tu te redresses : reste penché jusqu’à la balle.'],
+ ['vmax','Vitesse des mains','×taille/s',null,null,1,'À comparer d’un swing à l’autre (plus haut = plus rapide).']
+];
+function renderData(){const el=$('data');const keys=Object.keys(ST);const cu=ST[cur];
+ const avg=k=>{const a=keys.map(x=>ST[x][k]).filter(x=>x!=null);return a.reduce((p,c)=>p+c,0)/a.length};
+ const rows=MET.map(([k,l,u,lo,hi,dec,adv])=>{const val=cu[k];const vals=keys.map(x=>ST[x][k]).filter(x=>x!=null);
+  let st='mid',dist=0;if(lo!=null&&val!=null){if(val<lo){st='ko';dist=(lo-val)/(hi-lo)}else if(val>hi){st='ko';dist=(val-hi)/(hi-lo)}else st='ok'}
+  return {k,l,u,lo,hi,dec,adv,val,vals,st,dist,avg:avg(k)}});
+ const pr=rows.filter(r=>r.st==='ko').sort((a,b)=>b.dist-a.dist).slice(0,3);
+ let h='<h2>📊 Mes données · Swing '+cur+'</h2><div class="s">Chaque ligne compare ce swing (point rouge) à tes 8 swings (points gris), à ton meilleur le 3 (vert) et à la zone visée (bande verte). Mesures estimées sur vidéo de face : à utiliser pour comparer, pas comme valeurs exactes.</div>';
+ h+=pr.length?'<h2 style="font-size:15px">À travailler en priorité</h2><div class="prio">'+pr.map((r,i)=>'<div><b class="n">'+(i+1)+'</b><span><div class="t">'+r.l+' : '+r.val.toFixed(r.dec)+r.u+' <span class="mid">(visé '+r.lo+'–'+r.hi+')</span></div><div class="d">'+r.adv+'</div></span></div>').join('')+'</div>':'<div class="s ok">Tout est dans la zone visée sur ce swing 👌</div>';
+ h+='<div class="lgd"><span><i style="background:#ff5d5d"></i>Ce swing</span><span><i style="background:#6c7d99"></i>Les autres</span><span><i style="background:#1ea046"></i>Meilleur (3)</span><span><i style="background:rgba(111,209,184,.5)"></i>Zone visée</span></div>';
+ rows.forEach(r=>{if(r.val==null){h+='<div class="mr"><div class="top"><span class="lb">'+r.l+'</span><span class="vl mid">mesure incertaine</span></div></div>';return}
+  const all=r.vals.concat(r.lo!=null?[r.lo,r.hi]:[]);const mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.08||1,a=mn-pad,b=mx+pad,X=v=>((v-a)/(b-a)*100).toFixed(1)+'%';
+  h+='<div class="mr"><div class="top"><span class="lb">'+r.l+'</span><span class="vl '+r.st+'">'+r.val.toFixed(r.dec)+'<small>'+r.u+'</small></span></div><div class="trk"><div class="ln"></div>'+(r.lo!=null?'<div class="bd" style="left:'+X(r.lo)+';width:calc('+X(r.hi)+' - '+X(r.lo)+')"></div>':'')
+  +keys.map(x=>{const v=ST[x][r.k];return v==null||+x===cur?'':'<div class="dt'+(+x===3?' bs':'')+'" style="left:'+X(v)+'"></div>'}).join('')+'<div class="dt cu" style="left:'+X(r.val)+'"></div></div><div class="ad">'+(r.st==='ko'?'<span class="ko">Hors zone · </span>':r.st==='ok'?'<span class="ok">Dans la zone · </span>':'')+r.adv+' <span style="color:#6c7d99">Moy. des 8 : '+r.avg.toFixed(r.dec)+r.u+'</span></div></div>'});
+ el.innerHTML=h}
+renderData();
 let guided=true;
 $('mG').onclick=()=>{guided=true;$('mG').classList.add('on');$('mF').classList.remove('on');$('stage').className='stage both';$('vbox').style.display='';setTimeout(resize,50)};
 $('mF').onclick=()=>{guided=false;$('mF').classList.add('on');$('mG').classList.remove('on');$('stage').className='stage one';$('vbox').style.display='none';setTimeout(resize,50);v.playbackRate=spd;if(v.paused){v.currentTime=0;v.play();$('play').textContent='❚❚'}};
