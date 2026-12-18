@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 let cur=3,spd=0.25,cmp=true,ph=0,rotY=0;
 const v=$('v'),ov=$('ov'),octx=ov.getContext('2d');
 function prep(d){const q=d.phq[0],P=d.pose[q];const hip=[(P[7][0]+P[8][0])/2,(P[7][1]+P[8][1])/2,(P[7][2]+P[8][2])/2];const gy=(P[11][1]+P[12][1])/2;d.o={hip,gy,s:100/d.H};
- d.W=d.pose3.map(F=>F.map(p=>[(p[0]-hip[0])*d.o.s,(gy-p[1])*d.o.s,-(p[2]-hip[2])*d.o.s]));
+ d.W=d.pose3.map(F=>F.map(p=>[(p[0]-hip[0])*d.o.s,(gy-p[1])*d.o.s,-(p[2]-hip[2])*d.o.s*0.3]));
  d.hand=d.W.map(F=>[(F[5][0]+F[6][0])/2,(F[5][1]+F[6][1])/2,(F[5][2]+F[6][2])/2]);}
 Object.values(D).forEach(prep);
 // UI
@@ -58,7 +58,7 @@ function frameBone(b,tq,rq,restBone){ // oriente l'os selon un repère cible
 function aim(name,child,target){const b=B[name],c=B[child];const bp=b.getWorldPosition(new THREE.Vector3()),cp=c.getWorldPosition(new THREE.Vector3());const cur=cp.sub(bp).normalize();const q=new THREE.Quaternion().setFromUnitVectors(cur,target.clone().normalize());setWorldQ(b,q.multiply(b.getWorldQuaternion(new THREE.Quaternion())))}
 function dirTo(name,target){return target.clone().sub(B[name].getWorldPosition(new THREE.Vector3()))}
 function drawBody(P){if(!ready)return;const hm=V(P[7]).add(V(P[8])).multiplyScalar(.5),sm=V(P[1]).add(V(P[2])).multiplyScalar(.5);
- const spine=sm.clone().sub(hm);spine.z*=0.4;const hipX=V(P[7]).sub(V(P[8])),shX=V(P[1]).sub(V(P[2]));
+ const spine=sm.clone().sub(hm);{const h=Math.hypot(spine.x,spine.z),m=Math.max(h*1.4,Math.abs(spine.y));spine.y=Math.max(spine.y,m);spine.x*=.7;spine.z*=.7}const flat=v=>{v.y*=.15;if(Math.hypot(v.x,v.z)<1e-3)v.set(1,0,0);v.x=Math.max(v.x,Math.abs(v.x)*.2);return v};const hipX=flat(V(P[7]).sub(V(P[8]))),shX=flat(V(P[1]).sub(V(P[2])));
  // Hips
  const rHipX=restP.LeftUpLeg.clone().sub(restP.RightUpLeg),rUp=restP.Neck.clone().sub(restP.Hips);
  const hq=basisQ(hipX,spine),hr=basisQ(rHipX,rUp);const hips=B.Hips;
@@ -70,7 +70,7 @@ function drawBody(P){if(!ready)return;const hm=V(P[7]).add(V(P[8])).multiplyScal
  const chest=cq.clone().multiply(cr.clone().invert()).multiply(restQ.Spine2);const hipW=hd.clone().multiply(restQ.Spine2);
  [['Spine',1/3],['Spine1',2/3],['Spine2',1]].forEach(([n,f])=>{const q=hipW.clone().slerp(chest,f);setWorldQ(B[n],q)});
  // tête / cou
- const head=V(P[0]).add(new THREE.Vector3(0,2.4,-1)),hup=head.clone().sub(sm);hup.z*=0.4;
+ const head=V(P[0]).add(new THREE.Vector3(0,2.4,-1)),hup=head.clone().sub(sm);hup.y=Math.max(hup.y,Math.hypot(hup.x,hup.z)*1.2);
  const hq2=basisQ(shX,hup).multiply(cr.clone().invert()).multiply(restQ.Head);setWorldQ(B.Neck,chest.clone().slerp(hq2,.5));setWorldQ(B.Head,hq2);
  // bras et jambes
  [['Left',1,3,5,7,9,11],['Right',2,4,6,8,10,12]].forEach(([s,sh,el,wr,hp,kn,an])=>{
