@@ -11,7 +11,7 @@ function prep(d){const q=d.phq[0],P=d.pose[q];const hip=[(P[7][0]+P[8][0])/2,(P[
  d.hand=d.W.map(F=>[(F[5][0]+F[6][0])/2,(F[5][1]+F[6][1])/2,(F[5][2]+F[6][2])/2]);}
 Object.values(D).forEach(prep);
 // UI
-const sw=$('swings');for(let n=1;n<=8;n++){const b=document.createElement('button');b.className='pill'+(n===cur?' on':'');b.textContent='Swing '+n;b.onclick=()=>load(n);sw.appendChild(b)}
+const sw=$('swings');function chip(n,label){const b=document.createElement('button');b.className='pill'+(n===cur?' on':'');b.dataset.n=n;b.textContent=label||'Swing '+n;b.onclick=()=>load(n);sw.appendChild(b)}for(let n=1;n<=8;n++)chip(n);
 const pr=$('phases');NAMES.forEach((nm,i)=>{const b=document.createElement('button');b.className='pill';b.textContent=nm;b.onclick=()=>goPhase(i);pr.appendChild(b)});
 const cards=$('cards');['INCLINAISON BUSTE','TÊTE : HAUTEUR','MAINS - GENOUX'].forEach((t,i)=>{const c=document.createElement('div');c.className='card';c.id='cd'+i;c.innerHTML=`<div class="l">${t}</div><div class="a">–</div><div class="s" style="color:#d73232">toi</div><div class="b">–</div><div class="s" style="color:#1ea046">meilleur (3)</div>`;cards.appendChild(c)});
 // 3D
@@ -107,7 +107,7 @@ function ui(t){const d=D[cur];const r=relAt(d,t),b=relAt(D[3],t*(D[3].phases[3]-
  $('tm').textContent=t.toFixed(2)+' s';[...$('pb').children].forEach((b,i)=>b.classList.toggle('on',i===p));
  // vignette « au sommet » reliée à la main
  const near=Math.abs(t-d.phases[p])<0.3&&p>0;const ins=$('ins');ins.style.opacity=(guided&&(near||v.paused&&p>0&&Math.abs(t-d.phases[p])<0.3))?1:0;
- if(ins.style.opacity==='1'){$('insi').src='ph-'+cur+'-'+p+'.jpg';$('inst').textContent=['Adresse','Au sommet','Avant impact','Finition'][p];
+ if(ins.style.opacity==='1'){$('insi').src=D[cur].thumbs?D[cur].thumbs[p]:'ph-'+cur+'-'+p+'.jpg';$('inst').textContent=['Adresse','Au sommet','Avant impact','Finition'][p];
   const hp3=new THREE.Vector3(...pose3(d,t)[5]).add(new THREE.Vector3(...pose3(d,t)[6])).multiplyScalar(.5);hp3.applyMatrix4(G.matrixWorld).project(cam);const bw=c3.clientWidth,bh=c3.clientHeight;const hx=(hp3.x+1)/2*bw,hyy=(1-hp3.y)/2*bh;const ix=hx<bw/2?bw-84:12,iy=12;ins.style.left=ix+'px';ins.style.top=iy+'px';
   const L=$('lnk');L.setAttribute('viewBox','0 0 '+bw+' '+bh);L.innerHTML='<path d="M'+(ix+(hx<bw/2?0:72))+' '+(iy+60)+' L'+hx+' '+hyy+'" stroke="#222" stroke-width="1.5" fill="none"/><circle cx="'+hx+'" cy="'+hyy+'" r="4" fill="#222"/>'}else $('lnk').innerHTML='';}
  }
@@ -134,7 +134,7 @@ function drawTL(t){const W=tl.clientWidth*2,H=tl.clientHeight*2;if(tl.width!==W)
 let tdrag=false;function seekTL(e){const r=tl.getBoundingClientRect();const f=Math.max(0,Math.min(1,((e.clientX-r.left)-10)/(r.width-20)));v.pause();$('play').textContent='▶';v.currentTime=f*D[cur].dur}
 tl.addEventListener('pointerdown',e=>{tdrag=true;tl.setPointerCapture(e.pointerId);seekTL(e)});tl.addEventListener('pointermove',e=>{if(tdrag)seekTL(e)});tl.addEventListener('pointerup',()=>tdrag=false);
 function frame(){const t=v.currentTime;draw3(t);drawOv(t);ui(t);drawTL(t);requestAnimationFrame(frame)}
-function load(n){cur=n;try{renderData()}catch(e){}[...sw.children].forEach((b,i)=>b.classList.toggle('on',i+1===n));v.src='swing-'+n+'.mp4';v.playbackRate=spd;v.load();rebuildTrails();v.onloadedmetadata=()=>{v.currentTime=D[n].phases[0];resize()};$('play').textContent='▶'}
+function load(n){cur=n;try{renderData()}catch(e){}[...sw.children].forEach(b=>{if(b.dataset.n)b.classList.toggle('on',+b.dataset.n===n)});if(D[n].url){v.src=D[n].url;const c=D[n].crop;Object.assign(v.style,{inset:'auto',left:c.l+'%',top:c.t+'%',width:c.w+'%',height:c.h+'%',maxWidth:'none'})}else{v.src='swing-'+n+'.mp4';v.style.cssText=''};v.playbackRate=spd;v.load();rebuildTrails();v.onloadedmetadata=()=>{v.currentTime=D[n].phases[0];resize()};$('play').textContent='▶'}
 function goPhase(i){v.pause();$('play').textContent='▶';v.currentTime=D[cur].phases[i]}
 $('play').onclick=()=>{if(v.paused){if(v.currentTime>=D[cur].dur-0.05)v.currentTime=0;v.playbackRate=spd;v.play();$('play').textContent='❚❚'}else{v.pause();$('play').textContent='▶'}};
 v.onended=()=>{$('play').textContent='▶'};
@@ -162,15 +162,21 @@ function renderData(){const el=$('data');const keys=Object.keys(ST);const cu=ST[
   let st='mid',dist=0;if(lo!=null&&val!=null){if(val<lo){st='ko';dist=(lo-val)/(hi-lo)}else if(val>hi){st='ko';dist=(val-hi)/(hi-lo)}else st='ok'}
   return {k,l,u,lo,hi,dec,adv,val,vals,st,dist,avg:avg(k)}});
  const pr=rows.filter(r=>r.st==='ko').sort((a,b)=>b.dist-a.dist).slice(0,3);
- let h='<h2>📊 Mes données · Swing '+cur+'</h2><div class="s">Chaque ligne compare ce swing (point rouge) à tes 8 swings (points gris), à ton meilleur le 3 (vert) et à la zone visée (bande verte). Mesures estimées sur vidéo de face : à utiliser pour comparer, pas comme valeurs exactes.</div>';
+ let h='<h2>📊 Mes données · '+(cur>8?'Mon swing '+(cur-8):'Swing '+cur)+'</h2><div class="s">Chaque ligne compare ce swing (point rouge) à tes autres swings (points gris), à ton meilleur le 3 (vert) et à la zone visée (bande verte). Mesures estimées sur vidéo de face : à utiliser pour comparer, pas comme valeurs exactes.</div>';
  h+=pr.length?'<h2 style="font-size:15px">À travailler en priorité</h2><div class="prio">'+pr.map((r,i)=>'<div><b class="n">'+(i+1)+'</b><span><div class="t">'+r.l+' : '+r.val.toFixed(r.dec)+r.u+' <span class="mid">(visé '+r.lo+'–'+r.hi+')</span></div><div class="d">'+r.adv+'</div></span></div>').join('')+'</div>':'<div class="s ok">Tout est dans la zone visée sur ce swing 👌</div>';
  h+='<div class="lgd"><span><i style="background:#ff5d5d"></i>Ce swing</span><span><i style="background:#6c7d99"></i>Les autres</span><span><i style="background:#1ea046"></i>Meilleur (3)</span><span><i style="background:rgba(111,209,184,.5)"></i>Zone visée</span></div>';
  rows.forEach(r=>{if(r.val==null){h+='<div class="mr"><div class="top"><span class="lb">'+r.l+'</span><span class="vl mid">mesure incertaine</span></div></div>';return}
   const all=r.vals.concat(r.lo!=null?[r.lo,r.hi]:[]);const mn=Math.min(...all),mx=Math.max(...all),pad=(mx-mn)*.08||1,a=mn-pad,b=mx+pad,X=v=>((v-a)/(b-a)*100).toFixed(1)+'%';
   h+='<div class="mr"><div class="top"><span class="lb">'+r.l+'</span><span class="vl '+r.st+'">'+r.val.toFixed(r.dec)+'<small>'+r.u+'</small></span></div><div class="trk"><div class="ln"></div>'+(r.lo!=null?'<div class="bd" style="left:'+X(r.lo)+';width:calc('+X(r.hi)+' - '+X(r.lo)+')"></div>':'')
-  +keys.map(x=>{const v=ST[x][r.k];return v==null||+x===cur?'':'<div class="dt'+(+x===3?' bs':'')+'" style="left:'+X(v)+'"></div>'}).join('')+'<div class="dt cu" style="left:'+X(r.val)+'"></div></div><div class="ad">'+(r.st==='ko'?'<span class="ko">Hors zone · </span>':r.st==='ok'?'<span class="ok">Dans la zone · </span>':'')+r.adv+' <span style="color:#6c7d99">Moy. des 8 : '+r.avg.toFixed(r.dec)+r.u+'</span></div></div>'});
+  +keys.map(x=>{const v=ST[x][r.k];return v==null||+x===cur?'':'<div class="dt'+(+x===3?' bs':'')+'" style="left:'+X(v)+'"></div>'}).join('')+'<div class="dt cu" style="left:'+X(r.val)+'"></div></div><div class="ad">'+(r.st==='ko'?'<span class="ko">Hors zone · </span>':r.st==='ok'?'<span class="ok">Dans la zone · </span>':'')+r.adv+' <span style="color:#6c7d99">Moyenne : '+r.avg.toFixed(r.dec)+r.u+'</span></div></div>'});
  el.innerHTML=h}
 renderData();
+// ===== Analyser ma propre vidéo =====
+$('upf').onchange=async e=>{const f=e.target.files[0];if(!f)return;const bx=$('upm');bx.style.display='flex';$('upt').textContent='Chargement du modèle d’analyse (une seule fois)…';
+ try{const {analyze}=await import('./analyze.js');const {d,st}=await analyze(f,D[3],p=>{$('upt').textContent='Analyse de ton swing… '+Math.round(p*100)+' %'});
+  const n=9+Object.keys(D).filter(k=>+k>=9).length;d.n=n;prep(d);D[n]=d;ST[n]=st;chip(n,'Mon swing '+(n-8));load(n);setTimeout(()=>{document.querySelector('.app').scrollIntoView({behavior:'smooth'})},200);bx.style.display='none'}
+ catch(err){$('upt').innerHTML='⚠️ '+(err.message||err)+'<br><button class="pill" onclick="this.parentNode.parentNode.style.display=\'none\'">OK</button>'}
+ e.target.value=''};
 let guided=true;
 $('mG').onclick=()=>{guided=true;$('mG').classList.add('on');$('mF').classList.remove('on');$('stage').className='stage both';$('vbox').style.display='';setTimeout(resize,50)};
 $('mF').onclick=()=>{guided=false;$('mF').classList.add('on');$('mG').classList.remove('on');$('stage').className='stage one';$('vbox').style.display='none';setTimeout(resize,50);v.playbackRate=spd;if(v.paused){v.currentTime=0;v.play();$('play').textContent='❚❚'}};
