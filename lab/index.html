@@ -39,9 +39,11 @@
 .trk .dt{position:absolute;top:4px;width:8px;height:8px;border-radius:50%;background:#6c7d99;transform:translateX(-4px)}.trk .dt.cu{background:#ff5d5d;width:14px;height:14px;top:1px;transform:translateX(-7px);box-shadow:0 0 0 2px #0d1726}.trk .dt.bs{background:#1ea046;box-shadow:0 0 0 2px #0d1726}
 .mr .ad{font-size:12px;color:#9db0cc;line-height:1.35}.ok{color:#8fe3cf}.ko{color:#ffb4a8}.mid{color:#ffcf6b}
 .lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#9db0cc;margin:2px 0 8px}.lgd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.upb{display:block;text-align:center;background:linear-gradient(135deg,#1ea046,#2dc65f);color:#fff;font-weight:800;font-size:16px;padding:14px;border-radius:16px;box-shadow:0 4px 14px rgba(30,160,70,.35)}
 </style></head><body>
 <div class="top"><a href="../">← Mon Golf</a><h1>Swing Lab</h1></div>
 <div class="row" id="swings"></div>
+<div style="padding:0 14px 10px"><label class="upb">➕ Analyser ma propre vidéo<input type="file" accept="video/*" id="upf" hidden></label></div><div id="upm" style="display:none;position:fixed;inset:0;background:rgba(13,23,38,.88);z-index:50;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;text-align:center;padding:30px"><div id="upt"></div></div>
 <div class="row" id="phases"></div>
 <div class="app"><div class="hd"><span class="lg">🏌️ Swing Lab</span><div class="seg"><button class="on" id="mG">▶ Replay guidé</button><button id="mF">Swing complet</button></div></div><div class="stage both" id="stage"><div class="box" id="vbox"><span class="scan">● Scan actif</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><svg id="lnk"></svg><div class="inset" id="ins" style="opacity:0"><img id="insi" alt=""><span id="inst">Au sommet</span></div><div class="leg"><span><i style="background:#ffb400"></i>Mains</span><span><i style="background:#1ea046"></i>Meilleur (3)</span><span><i style="background:#7a869a"></i>Estimation</span></div><canvas id="c3"></canvas></div></div>
 
