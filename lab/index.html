@@ -14,14 +14,35 @@
 .card .l{font-size:11px;font-weight:700;color:#666}.card .a{font-size:26px;font-weight:800;color:#d73232}.card .b{font-size:26px;font-weight:800;color:#1ea046}.card .s{font-size:11px;font-weight:700}
 .tip{margin:12px 14px 0;background:#fff8dc;border:3px solid #f0aa00;border-radius:18px;padding:14px;font-size:18px;font-weight:700;line-height:1.35;min-height:90px}
 .note{padding:10px 14px;font-size:12px;color:#777}
+
+.app{margin:0 10px;background:#f7f6f2;border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.12);overflow:hidden}
+.hd{display:flex;align-items:center;gap:8px;padding:12px 14px}.hd .lg{font-weight:800;font-size:16px;flex:1}
+.seg{display:flex;background:#eceae3;border-radius:999px;padding:3px}.seg button{border:0;background:none;padding:7px 12px;border-radius:999px;font-weight:700;font-size:13px;color:#555}.seg button.on{background:#fff;color:#111;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.app .stage{padding:0 10px 10px}.app .box{border-radius:18px}.app .box.td{background:radial-gradient(ellipse at 50% 35%,#fff,#eeede8)}
+.scan{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;border-radius:999px;padding:4px 10px;font-size:12px;font-weight:700;z-index:2}
+.inset{position:absolute;z-index:3;width:72px;background:#fff;border-radius:12px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.25);text-align:center;font-size:10px;font-weight:700;transition:opacity .2s;pointer-events:none}.inset img{width:100%;border-radius:8px;display:block}
+#lnk{position:absolute;inset:0;z-index:2;pointer-events:none}
+.leg{position:absolute;left:0;right:0;bottom:8px;display:flex;gap:14px;justify-content:center;font-size:11px;font-weight:700;color:#444;z-index:2}.leg i{display:inline-block;width:18px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.dark{background:#0d1726;color:#e8edf5;margin:0;padding:14px 14px 16px}
+.mrow{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}.mrow .m .l{display:flex;justify-content:space-between;font-size:13px;font-weight:700}.mrow .m .l b{font-size:18px;color:#8fe3cf}.mrow .m:nth-child(2) .l b{color:#c9b6ff}.mrow .m:nth-child(3) .l b{color:#ffcf6b}
+.bar{height:5px;background:#24324a;border-radius:4px;margin-top:6px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#8fe3cf}.m:nth-child(2) .bar i{background:#c9b6ff}.m:nth-child(3) .bar i{background:#ffcf6b}
+.dark #tl{width:100%!important;margin:12px 0 0!important;border:0!important;background:transparent;height:130px!important}
+.tctl{display:flex;align-items:center;gap:10px;font-size:13px}.tctl .rd{width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#0d1726;font-size:16px;font-weight:800}.tctl .ph{margin-left:auto;display:flex;gap:6px}.tctl .ph button{border:1px solid #33445f;background:none;color:#cfd8e6;border-radius:999px;padding:6px 10px;font-weight:700;font-size:12px}.tctl .ph button.on{background:#fff;color:#0d1726}
+#tm{white-space:nowrap}#phases{display:none}.hl{font-size:19px;font-weight:800;margin-top:12px}.sub{font-size:13px;color:#9db0cc;margin-top:3px;line-height:1.4}
+#cards,#tip{display:none}
 </style></head><body>
 <div class="top"><a href="../">← Mon Golf</a><h1>Swing Lab</h1></div>
 <div class="row" id="swings"></div>
 <div class="row" id="phases"></div>
-<div class="stage both" id="stage"><div class="box" id="vbox"><span class="tag">Ta vidéo</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><canvas id="c3"></canvas></div></div>
-<canvas id="tl" style="width:calc(100% - 28px);height:120px;margin:10px 14px 0;border-radius:14px;border:1px solid #d8dbe0;touch-action:none"></canvas><div class="ctl"><button class="pill" id="play">▶ Lecture</button><button class="pill on" data-sp="0.25">0,25×</button><button class="pill" data-sp="0.5">0,5×</button><button class="pill" data-sp="1">1×</button></div>
-<div class="ctl"><button class="pill on" data-vm="both">Les deux</button><button class="pill" data-vm="video">Vidéo</button><button class="pill" data-vm="3d">3D</button><button class="pill" id="face">Face caméra</button><button class="pill on" id="cmp">Comparer au meilleur (3)</button></div>
-<div class="cards" id="cards"></div>
+<div class="app"><div class="hd"><span class="lg">🏌️ Swing Lab</span><div class="seg"><button class="on" id="mG">▶ Replay guidé</button><button id="mF">Swing complet</button></div></div><div class="stage both" id="stage"><div class="box" id="vbox"><span class="scan">● Scan actif</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><svg id="lnk"></svg><div class="inset" id="ins" style="opacity:0"><img id="insi" alt=""><span id="inst">Au sommet</span></div><div class="leg"><span><i style="background:#ffb400"></i>Mains</span><span><i style="background:#1ea046"></i>Meilleur (3)</span><span><i style="background:#7a869a"></i>Estimation</span></div><canvas id="c3"></canvas></div></div>
+
+<div class="dark"><div class="mrow"><div class="m"><div class="l">Hauteur mains<b id="m0">0 %</b></div><div class="bar"><i id="b0"></i></div></div><div class="m"><div class="l">Inclinaison buste<b id="m1">0°</b></div><div class="bar"><i id="b1"></i></div></div><div class="m"><div class="l">Mains–genoux<b id="m2">0</b></div><div class="bar"><i id="b2"></i></div></div></div>
+<canvas id="tl"></canvas>
+<div class="tctl"><button class="rd" id="play">▶</button><button class="rd" id="rep" style="width:30px;height:30px;font-size:13px">↺</button><span id="tm">0.00 s</span><div class="ph" id="pb"><button>Adresse</button><button>Haut</button><button>Impact</button><button>Finition</button></div></div>
+<div class="hl" id="hl"></div><div class="sub" id="sub"></div></div></div>
+<div class="ctl"><button class="pill on" data-sp="0.25">0,25×</button><button class="pill" data-sp="0.5">0,5×</button><button class="pill" data-sp="1">1×</button><button class="pill" id="face">Face caméra</button><button class="pill on" id="cmp">Comparer au meilleur (3)</button></div>
+<div class="ctl" id="vmrow" style="display:none"></div>
+<div class="cards" id="cards"><div class="card" id="cd0"><span class="a"></span><span class="b"></span></div><div class="card" id="cd1"><span class="a"></span><span class="b"></span></div><div class="card" id="cd2"><span class="a"></span><span class="b"></span></div></div>
 <div class="tip" id="tip"></div>
 <div class="note">Rouge = ton swing · vert = ton meilleur swing (3) · or = trajectoire de tes mains. Mesures et 3D estimées sur ta vidéo vue de face : sers-t'en pour comparer tes swings entre eux. Glisse la vue 3D pour la faire tourner.</div>
 <script type="importmap">{"imports":{"three":"../lib/three/three.module.js"}}</script><script type="module" src="lab.js"></script>
