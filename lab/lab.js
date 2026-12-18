@@ -1,3 +1,5 @@
+import * as THREE from 'three';
+import {GLTFLoader} from '../lib/three/jsm/loaders/GLTFLoader.js';
 (async()=>{
 const D=await (await fetch('data.json')).json();
 const NAMES=['ADRESSE','HAUT','AVANT IMPACT','FINITION'];
@@ -14,22 +16,13 @@ const pr=$('phases');NAMES.forEach((nm,i)=>{const b=document.createElement('butt
 const cards=$('cards');['INCLINAISON BUSTE','TÊTE : HAUTEUR','MAINS - GENOUX'].forEach((t,i)=>{const c=document.createElement('div');c.className='card';c.id='cd'+i;c.innerHTML=`<div class="l">${t}</div><div class="a">–</div><div class="s" style="color:#d73232">toi</div><div class="b">–</div><div class="s" style="color:#1ea046">meilleur (3)</div>`;cards.appendChild(c)});
 // 3D
 const c3=$('c3');const R=new THREE.WebGLRenderer({canvas:c3,antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(30,480/810,1,2000);cam.position.set(0,50,300);cam.lookAt(0,52,0);
-scene.add(new THREE.HemisphereLight(0xffffff,0xb8c2d0,0.8));const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(60,190,140);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);const sc_=dl.shadow.camera;sc_.left=-90;sc_.right=90;sc_.top=120;sc_.bottom=-40;sc_.near=10;sc_.far=500;dl.shadow.radius=4;scene.add(dl);
+const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(30,480/810,1,3000);cam.position.set(0,52,290);cam.lookAt(0,52,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0xc9d0da,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.85);dl.position.set(70,200,150);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);const sc_=dl.shadow.camera;sc_.left=-100;sc_.right=100;sc_.top=130;sc_.bottom=-50;sc_.near=10;sc_.far=600;dl.shadow.radius=5;scene.add(dl);
 const G=new THREE.Group();scene.add(G);
-const floor=new THREE.Mesh(new THREE.CircleGeometry(95,64),new THREE.MeshStandardMaterial({color:0x3f7d45,roughness:.95}));floor.rotation.x=-Math.PI/2;floor.position.y=-1;floor.receiveShadow=true;G.add(floor);
-const ring=new THREE.Mesh(new THREE.RingGeometry(93,95,64),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.7}));ring.rotation.x=-Math.PI/2;ring.position.y=-0.9;G.add(ring);
-const std=(c,r=.75)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:0});
-const COL={jacket:0x62604a,sleeve:0x57553f,pants:0x23262e,skin:0xdcae92,shoe:0xf3f3f3,sole:0x8a6a4a,hat:0x4a4f5c,hat2:0xd9dbe0};
-const Y=new THREE.Vector3(0,1,0),mk=(g,m)=>{const o=new THREE.Mesh(g,m);o.castShadow=true;G.add(o);return o};
-const cyl=new THREE.CylinderGeometry(1,1,1,20),sph=new THREE.SphereGeometry(1,24,18);
-function bone(m,a,b,ra,rb){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),dr=B.clone().sub(A),len=Math.max(dr.length(),.001);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(Y,dr.normalize());m.scale.set(1,len,1);m.geometry.dispose();m.geometry=new THREE.CylinderGeometry(rb,ra,1,20)}
-const mats={jk:std(COL.jacket),sl:std(COL.sleeve),pa:std(COL.pants),sk:std(COL.skin,.6),sh:std(COL.shoe,.5)};
-const B_={};['uaL','uaR','faL','faR','thL','thR','shL','shR','neck'].forEach(k=>{B_[k]=mk(cyl,k.startsWith('ua')||k.startsWith('fa')?mats.sl:k=='neck'?mats.sk:mats.pa)});
-const J_={};['shL','shR','elL','elR','knL','knR','hipL','hipR'].forEach(k=>{J_[k]=mk(sph,k.startsWith('sh')||k.startsWith('el')?mats.sl:mats.pa)});
-const torso=mk(sph,mats.jk),pelvis=mk(sph,mats.pa),head=mk(sph,mats.sk),beanie=mk(new THREE.SphereGeometry(1,24,14,0,Math.PI*2,0,Math.PI/1.75),std(COL.hat,.9)),band=mk(new THREE.TorusGeometry(1,.16,10,28),std(COL.hat2,.9)),pom=mk(sph,std(COL.hat2,.9));
-const hands=[0,1].map(()=>mk(sph,mats.sk)),shoes=[0,1].map(()=>mk(sph,mats.sh));
-const ball=mk(sph,std(0xffffff,.4));ball.scale.setScalar(2.1);
+const floor=new THREE.Mesh(new THREE.CircleGeometry(110,64),new THREE.MeshStandardMaterial({color:0xf3f4f6,roughness:1}));floor.rotation.x=-Math.PI/2;floor.position.y=-0.5;floor.receiveShadow=true;G.add(floor);
+const grid=new THREE.GridHelper(220,22,0xd5d9e0,0xe3e6eb);grid.position.y=-0.3;G.add(grid);
+const sph=new THREE.SphereGeometry(1,24,18);
+const ball=new THREE.Mesh(sph,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4}));ball.scale.setScalar(2.1);ball.castShadow=true;G.add(ball);
 const dot=new THREE.Mesh(new THREE.SphereGeometry(2.6,14,10),new THREE.MeshBasicMaterial({color:0xffb400}));G.add(dot);
 let trailA=null,trailB=null;
 function tube(path,color){const pts=path.map(p=>new THREE.Vector3(...p));const geo=new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),120,0.55,6,false);const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color}));G.add(m);return m}
@@ -38,25 +31,58 @@ function interp(d,t){const pt=d.pt;let i=0;while(i<pt.length-2&&pt[i+1]<t)i++;co
 function pose3(d,t){const[i,f]=interp(d,t);const A=d.W[i],B=d.W[i+1];return A.map((p,k)=>[p[0]+(B[k][0]-p[0])*f,p[1]+(B[k][1]-p[1])*f,p[2]+(B[k][2]-p[2])*f])}
 function relAt(d,t){const[i,f]=interp(d,t);const a=d.rel[i],b=d.rel[i+1];const o={};for(const k in a)o[k]=a[k]+(b[k]-a[k])*f;return o}
 function resize(){const w=c3.clientWidth,h=c3.clientHeight;if(w&&h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();ov.width=v.clientWidth*2||480;ov.height=v.clientHeight*2||810}}
-const V=a=>new THREE.Vector3(...a),mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2];
-function ell(m,c,xa,ya,rx,ry,rz){const x=xa.clone().normalize(),y=ya.clone().normalize(),z=new THREE.Vector3().crossVectors(x,y).normalize();x.crossVectors(y,z).normalize();m.position.copy(c);m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(x,y,z));m.scale.set(rx,ry,rz)}
-function draw3(t){const d=D[cur];const P=pose3(d,t);
- const sL=P[1],sR=P[2],hL=P[7],hR=P[8],sm=mid(sL,sR),hm=mid(hL,hR);
- const ws=V(sR).sub(V(sL)),spine=V(sm).sub(V(hm));
- ell(torso,V(hm).lerp(V(sm),.55),ws,spine,ws.length()*.54,spine.length()*.58,7.2);
- const wh=V(hR).sub(V(hL));ell(pelvis,V(hm).lerp(V(sm),.06),wh,spine,wh.length()*.56,8,7.2);
- bone(B_.uaL,sL,P[3],4.3,3.7);bone(B_.faL,P[3],P[5],3.6,2.7);bone(B_.uaR,sR,P[4],4.3,3.7);bone(B_.faR,P[4],P[6],3.6,2.7);
- bone(B_.thL,hL,P[9],6.4,4.8);bone(B_.shL,P[9],P[11],4.7,3.4);bone(B_.thR,hR,P[10],6.4,4.8);bone(B_.shR,P[10],P[12],4.7,3.4);
- J_.shL.position.set(...sL);J_.shR.position.set(...sR);J_.elL.position.set(...P[3]);J_.elR.position.set(...P[4]);J_.knL.position.set(...P[9]);J_.knR.position.set(...P[10]);J_.hipL.position.set(...hL);J_.hipR.position.set(...hR);
- [['shL',4.6],['shR',4.6],['elL',3.7],['elR',3.7],['knL',4.8],['knR',4.8],['hipL',6.2],['hipR',6.2]].forEach(([k,r])=>J_[k].scale.setScalar(r));
- const nb=V(sm).add(spine.clone().normalize().multiplyScalar(4));const hc=V(P[0]).add(new THREE.Vector3(0,2.4,-1));
- bone(B_.neck,nb.toArray(),hc.clone().add(new THREE.Vector3(0,-4,0)).toArray(),2.9,2.6);
- head.position.copy(hc);head.scale.set(5.6,7.4,6.2);
- beanie.position.copy(hc).add(new THREE.Vector3(0,1.6,0));beanie.scale.set(6.2,6.6,6.8);band.position.copy(hc).add(new THREE.Vector3(0,2.2,0));band.rotation.x=Math.PI/2;band.scale.set(6.3,6.5,6.3);pom.position.copy(hc).add(new THREE.Vector3(0,9.3,0));pom.scale.setScalar(2.4);
- hands[0].position.set(...P[5]);hands[1].position.set(...P[6]);hands.forEach(h=>h.scale.set(3,3.4,3));
- [11,12].forEach((j,i)=>{shoes[i].position.set(P[j][0],P[j][1]-2,P[j][2]+3.5);shoes[i].scale.set(3.6,2.6,7.6)});
+// ---- corps humain (mannequin Mixamo) animé par les points mesurés
+const rig=new THREE.Group();G.add(rig);let B={},restQ={},restP={},ready=false,mscale=1;
+const V=a=>new THREE.Vector3(...a);
+new GLTFLoader().load('xbot.glb',g=>{const m=g.scene;rig.add(m);m.traverse(o=>{if(o.name==='Beta_Joints')o.visible=false});
+ m.updateMatrixWorld(true);let skin=null;m.traverse(o=>{if(o.isBone)B[o.name.replace(/^mixamorig:?/,'')]=o;if(o.isSkinnedMesh&&o.name==='Beta_Surface')skin=o});
+ for(const k in B){restQ[k]=B[k].getWorldQuaternion(new THREE.Quaternion());restP[k]=B[k].getWorldPosition(new THREE.Vector3())}
+ const leg=restP.LeftUpLeg.distanceTo(restP.LeftLeg)+restP.LeftLeg.distanceTo(restP.LeftFoot);
+ const dl_=D[cur];const q0=dl_.W[dl_.phq[0]];const dataLeg=(V(q0[7]).distanceTo(V(q0[9]))+V(q0[9]).distanceTo(V(q0[11])));mscale=dataLeg/leg;rig.scale.setScalar(mscale);
+ // couleurs par région du corps (veste, pantalon, bonnet, peau, chaussures)
+ const geo=skin.geometry,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,pos=geo.attributes.position,bones=skin.skeleton.bones;
+ 
+ let hy0=1e9,hy1=-1e9;for(let i=0;i<pos.count;i++){let bi=0,bw=-1;for(let j=0;j<4;j++){const w=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)][j];if(w>bw){bw=w;bi=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)][j]}}if(/Head$/.test(bones[bi].name)){hy0=Math.min(hy0,pos.getY(i));hy1=Math.max(hy1,pos.getY(i))}}const thr=hy0+(hy1-hy0)*0.6;const col=new Float32Array(pos.count*3);const C=h=>new THREE.Color(h);
+ const cJ=C(0x62604a),cS=C(0x57553f),cP=C(0x24272f),cK=C(0xdcae92),cH=C(0x4d5260),cW=C(0xf2f2f2);
+ for(let i=0;i<pos.count;i++){let bi=0,bw=-1;for(let j=0;j<4;j++){const w=[sw.getX(i),sw.getY(i),sw.getZ(i),sw.getW(i)][j];if(w>bw){bw=w;bi=[si.getX(i),si.getY(i),si.getZ(i),si.getW(i)][j]}}
+  const n=bones[bi].name.replace(/^mixamorig:?/,'');let c=cJ;
+  if(/Hand/.test(n))c=cK;else if(/Neck/.test(n))c=cK;else if(n==='Head')c=pos.getY(i)>thr?cH:cK;else if(/Shoulder|Arm|ForeArm/.test(n))c=cS;else if(/Toe|Foot/.test(n))c=cW;else if(/Leg|Hips/.test(n))c=cP;
+  col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b}
+
+ geo.setAttribute('color',new THREE.BufferAttribute(col,3));skin.material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:0});skin.castShadow=true;skin.frustumCulled=false;ready=true;resize()});
+const tmpQ=new THREE.Quaternion(),tmpM=new THREE.Matrix4();
+function basisQ(x,y){x=x.clone().normalize();const z=new THREE.Vector3().crossVectors(x,y).normalize();const yy=new THREE.Vector3().crossVectors(z,x).normalize();return new THREE.Quaternion().setFromRotationMatrix(tmpM.makeBasis(x,yy,z))}
+function setWorldQ(b,q){const pq=b.parent.getWorldQuaternion(new THREE.Quaternion());b.quaternion.copy(pq.invert().multiply(q));b.updateMatrixWorld(true)}
+function frameBone(b,tq,rq,restBone){ // oriente l'os selon un repère cible
+ const d=new THREE.Quaternion().copy(tq).multiply(rq.clone().invert());setWorldQ(b,d.multiply(restQ[restBone]))}
+function aim(name,child,target){const b=B[name],c=B[child];const bp=b.getWorldPosition(new THREE.Vector3()),cp=c.getWorldPosition(new THREE.Vector3());const cur=cp.sub(bp).normalize();const q=new THREE.Quaternion().setFromUnitVectors(cur,target.clone().normalize());setWorldQ(b,q.multiply(b.getWorldQuaternion(new THREE.Quaternion())))}
+function dirTo(name,target){return target.clone().sub(B[name].getWorldPosition(new THREE.Vector3()))}
+function drawBody(P){if(!ready)return;const hm=V(P[7]).add(V(P[8])).multiplyScalar(.5),sm=V(P[1]).add(V(P[2])).multiplyScalar(.5);
+ const spine=sm.clone().sub(hm);spine.z*=0.4;const hipX=V(P[7]).sub(V(P[8])),shX=V(P[1]).sub(V(P[2]));
+ // Hips
+ const rHipX=restP.LeftUpLeg.clone().sub(restP.RightUpLeg),rUp=restP.Neck.clone().sub(restP.Hips);
+ const hq=basisQ(hipX,spine),hr=basisQ(rHipX,rUp);const hips=B.Hips;
+ hips.quaternion.identity();hips.parent.updateMatrixWorld(true);
+ const hd=hq.clone().multiply(hr.clone().invert());setWorldQ(hips,hd.multiply(restQ.Hips));
+ hips.position.copy(hips.parent.worldToLocal(hm.clone()));hips.updateMatrixWorld(true);
+ // colonne : du bassin vers les épaules
+ const rShX=restP.LeftArm.clone().sub(restP.RightArm);const cq=basisQ(shX,spine),cr=basisQ(rShX,rUp);
+ const chest=cq.clone().multiply(cr.clone().invert()).multiply(restQ.Spine2);const hipW=hd.clone().multiply(restQ.Spine2);
+ [['Spine',1/3],['Spine1',2/3],['Spine2',1]].forEach(([n,f])=>{const q=hipW.clone().slerp(chest,f);setWorldQ(B[n],q)});
+ // tête / cou
+ const head=V(P[0]).add(new THREE.Vector3(0,2.4,-1)),hup=head.clone().sub(sm);hup.z*=0.4;
+ const hq2=basisQ(shX,hup).multiply(cr.clone().invert()).multiply(restQ.Head);setWorldQ(B.Neck,chest.clone().slerp(hq2,.5));setWorldQ(B.Head,hq2);
+ // bras et jambes
+ [['Left',1,3,5,7,9,11],['Right',2,4,6,8,10,12]].forEach(([s,sh,el,wr,hp,kn,an])=>{
+  aim(s+'Shoulder',s+'Arm',dirTo(s+'Shoulder',V(P[sh])));
+  aim(s+'Arm',s+'ForeArm',dirTo(s+'Arm',V(P[el])));aim(s+'ForeArm',s+'Hand',dirTo(s+'ForeArm',V(P[wr])));
+  aim(s+'Hand',s+'HandMiddle1',V(P[wr]).sub(V(P[el])));
+  aim(s+'UpLeg',s+'Leg',dirTo(s+'UpLeg',V(P[kn])));aim(s+'Leg',s+'Foot',dirTo(s+'Leg',V(P[an])));
+  aim(s+'Foot',s+'ToeBase',new THREE.Vector3(0,-.25,1))});
+}
+function draw3(t){const d=D[cur];const P=pose3(d,t);drawBody(P);
  const q0=d.W[d.phq[0]];ball.position.set((q0[11][0]+q0[12][0])/2+2,2.1,(q0[11][2]+q0[12][2])/2+20);
- const hd=mid(P[5],P[6]);dot.position.set(...hd);
+ dot.position.set((P[5][0]+P[6][0])/2,(P[5][1]+P[6][1])/2,(P[5][2]+P[6][2])/2);
  dl.target.position.set(0,40,0);G.rotation.y=rotY;R.render(scene,cam)}
 // 2D overlay : trajectoire des mains sur la vidéo
 function drawOv(t){const d=D[cur];octx.clearRect(0,0,ov.width,ov.height);const k=ov.width/480;octx.lineWidth=4*k;octx.lineJoin='round';
@@ -72,9 +98,23 @@ function ui(t){const d=D[cur];const r=relAt(d,t),b=relAt(D[3],t*(D[3].phases[3]-
  [...pr.children].forEach((b,i)=>b.classList.toggle('on',i===p));
  const HI=[null,null,2,0];[0,1,2].forEach(i=>$('cd'+i).classList.toggle('hl',HI[p]===i&&Math.abs(t-d.phases[p])<0.12));
  $('tip').textContent=d.tips[p];
- if(!scrDrag)$('scr').value=Math.round(t/d.dur*1000)}
+ }
 let scrDrag=false;
-function frame(){const t=v.currentTime;draw3(t);drawOv(t);ui(t);requestAnimationFrame(frame)}
+const tl=$('tl'),tx=tl.getContext('2d');
+function handY(d,t){const[i,f]=interp(d,t);return d.hand[i][1]+(d.hand[i+1][1]-d.hand[i][1])*f}
+function warp(t){const d=D[cur],P=d.phases,Pb=D[3].phases;let j=0;while(j<2&&t>P[j+1])j++;const f=Math.max(0,Math.min(1,(t-P[j])/(P[j+1]-P[j]||1)));return Pb[j]+f*(Pb[j+1]-Pb[j])}
+function drawTL(t){const W=tl.clientWidth*2,H=tl.clientHeight*2;if(tl.width!==W){tl.width=W;tl.height=H}const d=D[cur],k=2,pad=26*k,w=W-2*pad,x=tt=>pad+tt/d.dur*w;
+ tx.clearRect(0,0,W,H);tx.fillStyle='#fff';tx.fillRect(0,0,W,H);
+ const N=120;const ys=[],yb=[];for(let i=0;i<=N;i++){const tt=i/N*d.dur;ys.push(handY(d,tt));yb.push(handY(D[3],Math.min(warp(tt),D[3].pt[D[3].pt.length-1])))}
+ const all=ys.concat(yb),lo=Math.min(...all),hi=Math.max(...all),yy=v=>H-44*k-(v-lo)/(hi-lo||1)*(H-64*k);
+ tx.lineWidth=2.5*k;tx.lineJoin='round';
+ [[yb,'#1ea046'],[ys,'#d73232']].forEach(([a,c])=>{tx.strokeStyle=c;tx.beginPath();a.forEach((v,i)=>{const X=x(i/N*d.dur),Y=yy(v);i?tx.lineTo(X,Y):tx.moveTo(X,Y)});tx.stroke()});
+ d.phases.forEach((p,i)=>{const X=x(p);tx.strokeStyle='#f0aa00';tx.lineWidth=1.5*k;tx.setLineDash([4*k,4*k]);tx.beginPath();tx.moveTo(X,10*k);tx.lineTo(X,H-30*k);tx.stroke();tx.setLineDash([]);tx.fillStyle='#f0aa00';tx.beginPath();tx.arc(X,yy(ys[Math.round(p/d.dur*N)]),6*k,0,7);tx.fill();
+  tx.fillStyle='#555';tx.font=`bold ${9*k}px -apple-system,system-ui,sans-serif`;tx.textAlign=i===0?'left':i===3?'right':'center';tx.fillText(['ADRESSE','HAUT','IMPACT','FINITION'][i],X,H-10*k)});
+ const X=x(Math.min(t,d.dur));tx.strokeStyle='#1c1c22';tx.lineWidth=3*k;tx.beginPath();tx.moveTo(X,6*k);tx.lineTo(X,H-26*k);tx.stroke();tx.fillStyle='#1c1c22';tx.beginPath();tx.arc(X,6*k+5*k,8*k,0,7);tx.fill()}
+let tdrag=false;function seekTL(e){const r=tl.getBoundingClientRect();const f=Math.max(0,Math.min(1,((e.clientX-r.left)-26)/(r.width-52)));v.pause();$('play').textContent='▶ Lecture';v.currentTime=f*D[cur].dur}
+tl.addEventListener('pointerdown',e=>{tdrag=true;tl.setPointerCapture(e.pointerId);seekTL(e)});tl.addEventListener('pointermove',e=>{if(tdrag)seekTL(e)});tl.addEventListener('pointerup',()=>tdrag=false);
+function frame(){const t=v.currentTime;draw3(t);drawOv(t);ui(t);drawTL(t);requestAnimationFrame(frame)}
 function load(n){cur=n;[...sw.children].forEach((b,i)=>b.classList.toggle('on',i+1===n));v.src='swing-'+n+'.mp4';v.playbackRate=spd;v.load();rebuildTrails();v.onloadedmetadata=()=>{v.currentTime=D[n].phases[0];resize()};$('play').textContent='▶ Lecture'}
 function goPhase(i){v.pause();$('play').textContent='▶ Lecture';v.currentTime=D[cur].phases[i]}
 $('play').onclick=()=>{if(v.paused){if(v.currentTime>=D[cur].dur-0.05)v.currentTime=0;v.playbackRate=spd;v.play();$('play').textContent='❚❚ Pause'}else{v.pause();$('play').textContent='▶ Lecture'}};
@@ -82,7 +122,7 @@ v.onended=()=>{$('play').textContent='▶ Lecture'};
 document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{spd=+b.dataset.sp;v.playbackRate=spd;document.querySelectorAll('[data-sp]').forEach(x=>x.classList.toggle('on',x===b))});
 document.querySelectorAll('[data-vm]').forEach(b=>b.onclick=()=>{const m=b.dataset.vm;document.querySelectorAll('[data-vm]').forEach(x=>x.classList.toggle('on',x===b));$('stage').className='stage '+(m==='both'?'both':'one');$('vbox').style.display=m==='3d'?'none':'';$('tbox').style.display=m==='video'?'none':'';setTimeout(resize,50)});
 $('face').onclick=()=>{rotY=0};$('cmp').onclick=()=>{cmp=!cmp;$('cmp').classList.toggle('on',cmp);rebuildTrails()};
-const sc=$('scr');sc.oninput=()=>{scrDrag=true;v.pause();v.currentTime=sc.value/1000*D[cur].dur};sc.onchange=()=>{scrDrag=false};
+
 let dr=null;c3.addEventListener('pointerdown',e=>{dr=e.clientX;c3.setPointerCapture(e.pointerId)});c3.addEventListener('pointermove',e=>{if(dr!=null){rotY+=(e.clientX-dr)*0.012;dr=e.clientX}});c3.addEventListener('pointerup',()=>dr=null);
 addEventListener('resize',resize);
 load(3);frame();
