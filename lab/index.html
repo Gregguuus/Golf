@@ -30,6 +30,15 @@
 .tctl{display:flex;align-items:center;gap:10px;font-size:13px}.tctl .rd{width:38px;height:38px;border-radius:50%;border:0;background:#fff;color:#0d1726;font-size:16px;font-weight:800}.tctl .ph{margin-left:auto;display:flex;gap:6px}.tctl .ph button{border:1px solid #33445f;background:none;color:#cfd8e6;border-radius:999px;padding:6px 10px;font-weight:700;font-size:12px}.tctl .ph button.on{background:#fff;color:#0d1726}
 #tm{white-space:nowrap}#phases{display:none}.hl{font-size:19px;font-weight:800;margin-top:12px}.sub{font-size:13px;color:#9db0cc;margin-top:3px;line-height:1.4}
 #cards,#tip{display:none}
+
+.data{margin:14px 10px 0;background:#0d1726;color:#e8edf5;border-radius:22px;padding:16px 14px}
+.data h2{margin:0 0 4px;font-size:18px}.data .s{font-size:12px;color:#9db0cc;margin-bottom:12px;line-height:1.4}
+.prio{display:grid;gap:8px;margin-bottom:16px}.prio>div{display:flex;gap:10px;align-items:flex-start;background:#16233a;border-radius:14px;padding:10px 12px}.prio b.n{background:#ffcf6b;color:#0d1726;border-radius:50%;width:24px;height:24px;display:flex;align-items:center;justify-content:center;flex:none;font-size:13px}.prio .t{font-weight:800;font-size:14px}.prio .d{font-size:12px;color:#9db0cc;margin-top:2px}
+.mr{padding:10px 0;border-top:1px solid #1f2d45}.mr .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.mr .lb{font-size:13px;font-weight:700}.mr .vl{font-size:20px;font-weight:800;white-space:nowrap}.mr .vl small{font-size:11px;color:#9db0cc;font-weight:700;margin-left:3px}
+.trk{position:relative;height:16px;margin:8px 0 4px}.trk .ln{position:absolute;left:0;right:0;top:7px;height:2px;background:#2a3a57}.trk .bd{position:absolute;top:3px;height:10px;border-radius:6px;background:rgba(111,209,184,.28);border:1px solid rgba(111,209,184,.6)}
+.trk .dt{position:absolute;top:4px;width:8px;height:8px;border-radius:50%;background:#6c7d99;transform:translateX(-4px)}.trk .dt.cu{background:#ff5d5d;width:14px;height:14px;top:1px;transform:translateX(-7px);box-shadow:0 0 0 2px #0d1726}.trk .dt.bs{background:#1ea046;box-shadow:0 0 0 2px #0d1726}
+.mr .ad{font-size:12px;color:#9db0cc;line-height:1.35}.ok{color:#8fe3cf}.ko{color:#ffb4a8}.mid{color:#ffcf6b}
+.lgd{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#9db0cc;margin:2px 0 8px}.lgd i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
 </style></head><body>
 <div class="top"><a href="../">← Mon Golf</a><h1>Swing Lab</h1></div>
 <div class="row" id="swings"></div>
@@ -44,6 +53,7 @@
 <div class="ctl" id="vmrow" style="display:none"></div>
 <div class="cards" id="cards"><div class="card" id="cd0"><span class="a"></span><span class="b"></span></div><div class="card" id="cd1"><span class="a"></span><span class="b"></span></div><div class="card" id="cd2"><span class="a"></span><span class="b"></span></div></div>
 <div class="tip" id="tip"></div>
+<div class="data" id="data"></div>
 <div class="note">Rouge = ton swing · vert = ton meilleur swing (3) · or = trajectoire de tes mains. Mesures et 3D estimées sur ta vidéo vue de face : sers-t'en pour comparer tes swings entre eux. Glisse la vue 3D pour la faire tourner.</div>
 <script type="importmap">{"imports":{"three":"../lib/three/three.module.js"}}</script><script type="module" src="lab.js"></script>
 </body></html>
