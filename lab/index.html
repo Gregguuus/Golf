@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Swing Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef0f3;color:#1c1c22;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
+.top{display:flex;align-items:center;gap:10px;padding:12px 14px}.top a{color:#1c1c22;text-decoration:none;font-weight:700}.top h1{font-size:20px;margin:0}
+.row{display:flex;gap:6px;padding:0 14px 10px;overflow-x:auto}.pill{border:1px solid #cfd2d8;background:#fff;color:#555;border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}.pill.on{background:#1c1c22;color:#fff;border-color:#1c1c22}
+.stage{display:grid;gap:8px;padding:0 14px}.stage.both{grid-template-columns:1fr 1fr}.stage.one{grid-template-columns:1fr}
+.box{position:relative;aspect-ratio:480/810;background:#000;border-radius:14px;overflow:hidden}.box.td{background:linear-gradient(#fafafa,#e6e8ec)}
+.box video,.box canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.box canvas{touch-action:none}
+.tag{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.85);border-radius:8px;padding:3px 8px;font-size:12px;font-weight:700;z-index:2}
+.ctl{display:flex;gap:6px;align-items:center;padding:10px 14px 0;flex-wrap:wrap}.ctl input[type=range]{flex:1;min-width:140px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px 14px 0}.card{background:#fff;border:2px solid #d8dbe0;border-radius:16px;padding:10px}.card.hl{background:#fff8dc;border-color:#f0aa00}
+.card .l{font-size:11px;font-weight:700;color:#666}.card .a{font-size:26px;font-weight:800;color:#d73232}.card .b{font-size:26px;font-weight:800;color:#1ea046}.card .s{font-size:11px;font-weight:700}
+.tip{margin:12px 14px 0;background:#fff8dc;border:3px solid #f0aa00;border-radius:18px;padding:14px;font-size:18px;font-weight:700;line-height:1.35;min-height:90px}
+.note{padding:10px 14px;font-size:12px;color:#777}
+</style></head><body>
+<div class="top"><a href="../">← Mon Golf</a><h1>Swing Lab</h1></div>
+<div class="row" id="swings"></div>
+<div class="row" id="phases"></div>
+<div class="stage both" id="stage"><div class="box" id="vbox"><span class="tag">Ta vidéo</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><canvas id="c3"></canvas></div></div>
+<div class="ctl"><button class="pill" id="play">▶ Lecture</button><button class="pill on" data-sp="0.25">0,25×</button><button class="pill" data-sp="0.5">0,5×</button><button class="pill" data-sp="1">1×</button><input type="range" id="scr" min="0" max="1000" value="0"></div>
+<div class="ctl"><button class="pill on" data-vm="both">Les deux</button><button class="pill" data-vm="video">Vidéo</button><button class="pill" data-vm="3d">3D</button><button class="pill" id="face">Face caméra</button><button class="pill on" id="cmp">Comparer au meilleur (3)</button></div>
+<div class="cards" id="cards"></div>
+<div class="tip" id="tip"></div>
+<div class="note">Rouge = ton swing · vert = ton meilleur swing (3) · or = trajectoire de tes mains. Mesures et 3D estimées sur ta vidéo vue de face : sers-t'en pour comparer tes swings entre eux. Glisse la vue 3D pour la faire tourner.</div>
+<script src="../lib/three.min.js"></script><script src="lab.js"></script>
+</body></html>
