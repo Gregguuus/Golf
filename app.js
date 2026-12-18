@@ -801,7 +801,7 @@ function vSwing() {
         <li>Dans l'appareil photo, glissez jusqu'à <b>RALENTI</b>, filmez votre swing.</li><li>Revenez ici et touchez « Importer un ralenti ».</li></ol></details>`
     + `<h2 class="sec">Ou filmer ici</h2><div class="cam" id="cam">${S.cam ? '<video id="preview" playsinline muted autoplay></video>' : `<div class="ph">${I.cam}<div>Le navigateur filme au mieux en 60 à 240 i/s selon l'iPhone.<br>Pour un vrai 240 i/s, utilisez l'import ci-dessus.</div><button class="btn small" data-a="cam-on">Activer la caméra</button></div>`}
        ${S.cam ? `<div class="fps-badge">${S.camFps || '?'} i/s</div><button class="icon-btn close" data-a="cam-off" aria-label="Fermer">${I.x}</button><button class="shutter ${S.rec ? 'rec' : ''}" data-a="rec" aria-label="Enregistrer"></button>${S.rec ? '<div class="timer" id="timer">0:00</div>' : ''}` : ''}</div>`
-    + `<h2 class="sec">Mes analyses</h2>${analysesHTML()}`
+    + `<a class="card pad" href="lab/" style="display:block;text-decoration:none;color:inherit;margin-bottom:12px"><div style="font-weight:700;font-size:17px">🔬 Swing Lab</div><div class="s" style="opacity:.7;font-size:13px">Ta vidéo, ta vue 3D, les 4 temps du swing, les mesures et un conseil par temps · 8 swings</div></a><h2 class="sec">Mes analyses</h2>${analysesHTML()}`
     + `<h2 class="sec">Mes swings</h2><div class="group" id="swings">${swingsHTML()}</div>`;
 }
 function proCardHTML() {
