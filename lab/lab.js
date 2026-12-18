@@ -7,7 +7,7 @@ const $=id=>document.getElementById(id);
 let cur=3,spd=0.25,cmp=true,ph=0,rotY=0;
 const v=$('v'),ov=$('ov'),octx=ov.getContext('2d');
 function prep(d){const q=d.phq[0],P=d.pose[q];const hip=[(P[7][0]+P[8][0])/2,(P[7][1]+P[8][1])/2,(P[7][2]+P[8][2])/2];const gy=(P[11][1]+P[12][1])/2;d.o={hip,gy,s:100/d.H};
- d.W=d.pose3.map(F=>F.map(p=>[(p[0]-hip[0])*d.o.s,(gy-p[1])*d.o.s,-(p[2]-hip[2])*d.o.s*0.3]));
+ d.W=d.pose3.map(F=>F.map(p=>[(p[0]-hip[0])*d.o.s,(gy-p[1])*d.o.s,-(p[2]-hip[2])*d.o.s*0.12]));
  d.hand=d.W.map(F=>[(F[5][0]+F[6][0])/2,(F[5][1]+F[6][1])/2,(F[5][2]+F[6][2])/2]);}
 Object.values(D).forEach(prep);
 // UI
