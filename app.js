@@ -759,16 +759,28 @@ function searchPhoton(q) {
   }, 450);
 }
 const ANALYSES = [
-  { id: 'comparaison', title: 'Moi contre moi : swing 6 et swing 3', sub: 'Mon swing moyen à côté de mon meilleur, calés ensemble · 18 déc.' },
-  { id: 'travail-1', title: 'Travail 1 : départ en un bloc', sub: 'Hanches, épaules et bras partent ensemble · rouge = moi, vert = cible' },
-  { id: 'travail-2', title: 'Travail 2 : hanches et épaules', sub: '45° et 90° visés (aujourd\'hui 20° et 63°)' },
-  { id: 'travail-3', title: 'Travail 3 : bras gauche', sub: 'Bras long et collé au corps (160° à 180° visés)' },
-  { id: 'travail-4', title: 'Travail 4 : rythme de la montée', sub: 'Un, deux, trois, TAC : montée 3 fois plus longue que la descente' },
+  { id: 'comparaison', title: 'Moi contre moi : swing 6 et swing 3', sub: 'Mes deux vraies vidéos en grand, départ en même temps, chrono · 18 déc.' },
+  { id: 'travail-1', title: 'Travail 1 : départ en un bloc', sub: 'Hanches, épaules et bras partent ensemble · rouge = moi, vert = cible', pro: { t: 'ig', k: 'reel', id: 'C4vLHa0vEoG', n: 'Kevin Sprecher : le bâton qui fait partir le corps en bloc' } },
+  { id: 'travail-2', title: 'Travail 2 : hanches et épaules', sub: '45° et 90° visés (aujourd\'hui 20° et 63°)', pro: { t: 'ig', k: 'p', id: 'DgvS0JoIDGk', n: 'Adam Lynn : le cintre pour tourner et garder les bras connectés' } },
+  { id: 'travail-3', title: 'Travail 3 : bras gauche', sub: 'Bras long et collé au corps (160° à 180° visés)', pro: { t: 'ig', k: 'reel', id: 'DfHU-8DOSfq', n: 'Kerrod Gray : pince ton haut sous le bras gauche' } },
+  { id: 'travail-4', title: 'Travail 4 : rythme de la montée', sub: 'Un, deux, trois, TAC : montée 3 fois plus longue que la descente', pro: { t: 'yt', id: 'XUlTTciuzU8', n: 'Athletic Motion Golf : le rythme (timing) du swing' } },
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 'swing-' + n, title: 'Swing ' + n, sub: 'Mon début, ma montée, ce qu\'il faut corriger · rouge = moi, vert = cible' })),
   { id: 'mon-debut-de-swing', title: 'Mon début de swing (les 8 d\'un coup)', sub: 'Pieds, départ, bras gauche · 17 déc.' },
 ];
+function proUrl(p) { return p.t === 'yt' ? `https://www.youtube-nocookie.com/embed/${p.id}?rel=0&playsinline=1` : `https://www.instagram.com/${p.k}/${p.id}/embed`; }
+function proLink(p) { return p.t === 'yt' ? `https://www.youtube.com/watch?v=${p.id}` : `https://www.instagram.com/${p.k}/${p.id}/`; }
+function showPro(btn) {
+  const p = JSON.parse(btn.dataset.pro);
+  btn.parentNode.innerHTML = `<iframe src="${proUrl(p)}" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+}
+window.showPro = showPro;
 function analysesHTML() {
-  return ANALYSES.map((a) => `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div><video controls playsinline preload="none" poster="analyses/${a.id}.jpg" src="analyses/${a.id}.mp4"></video></div>`).join('');
+  return ANALYSES.map((a) => {
+    const v = `<video controls playsinline preload="none" poster="analyses/${a.id}.jpg" src="analyses/${a.id}.mp4"></video>`;
+    if (!a.pro) return `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div>${v}</div>`;
+    const pj = esc(JSON.stringify(a.pro));
+    return `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div><div class="anapair"><div class="col"><div class="lab r">MOI</div>${v}</div><div class="col"><div class="lab g">LE PRO</div><div class="pro"><button class="probtn" data-pro="${pj}" onclick="showPro(this)">▶ Voir le pro</button></div></div></div><div class="s" style="margin-top:8px">${esc(a.pro.n)} · <a href="${proLink(a.pro)}" target="_blank" rel="noopener">ouvrir</a></div></div>`;
+  }).join('');
 }
 function vSwing() {
   return header('Swing')

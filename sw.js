@@ -1,5 +1,5 @@
 // Service worker : l'app fonctionne même avec un réseau faible sur le parcours.
-const CACHE = 'mongolf-v64';
+const CACHE = 'mongolf-v65';
 const SHELL = ['./', 'index.html', 'style.css', 'ios.css', 'icons.js', 'optique.js', 'app.js', 'mesure.js', 'tele.js', 'ghost.js', 'coach.js', 'programme.js', 'golfalert.js', 'dub.js', 'programme.pdf', 'notes.js', 'entrainement.js', 'harada.js', 'backup.js', 'metronome.js', 'lib/maplibre-gl.js', 'lib/maplibre-gl.css', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'img/swing-2.jpg', 'img/swing-3.jpg', 'img/swing-4.jpg', 'analyses/mon-debut-de-swing.jpg', 'apple-touch-icon.png', 'courses/index.json', 'prix.html', 'prix/prix.css', 'prix/prix.js'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
