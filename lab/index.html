@@ -19,10 +19,10 @@
 <div class="row" id="swings"></div>
 <div class="row" id="phases"></div>
 <div class="stage both" id="stage"><div class="box" id="vbox"><span class="tag">Ta vidéo</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><canvas id="c3"></canvas></div></div>
-<div class="ctl"><button class="pill" id="play">▶ Lecture</button><button class="pill on" data-sp="0.25">0,25×</button><button class="pill" data-sp="0.5">0,5×</button><button class="pill" data-sp="1">1×</button><input type="range" id="scr" min="0" max="1000" value="0"></div>
+<canvas id="tl" style="width:calc(100% - 28px);height:120px;margin:10px 14px 0;border-radius:14px;border:1px solid #d8dbe0;touch-action:none"></canvas><div class="ctl"><button class="pill" id="play">▶ Lecture</button><button class="pill on" data-sp="0.25">0,25×</button><button class="pill" data-sp="0.5">0,5×</button><button class="pill" data-sp="1">1×</button></div>
 <div class="ctl"><button class="pill on" data-vm="both">Les deux</button><button class="pill" data-vm="video">Vidéo</button><button class="pill" data-vm="3d">3D</button><button class="pill" id="face">Face caméra</button><button class="pill on" id="cmp">Comparer au meilleur (3)</button></div>
 <div class="cards" id="cards"></div>
 <div class="tip" id="tip"></div>
 <div class="note">Rouge = ton swing · vert = ton meilleur swing (3) · or = trajectoire de tes mains. Mesures et 3D estimées sur ta vidéo vue de face : sers-t'en pour comparer tes swings entre eux. Glisse la vue 3D pour la faire tourner.</div>
-<script src="../lib/three.min.js"></script><script src="lab.js"></script>
+<script type="importmap">{"imports":{"three":"../lib/three/three.module.js"}}</script><script type="module" src="lab.js"></script>
 </body></html>
