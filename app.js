@@ -759,6 +759,11 @@ function searchPhoton(q) {
   }, 450);
 }
 const ANALYSES = [
+  { id: 'comparaison', title: 'Moi contre moi : swing 6 et swing 3', sub: 'Mon swing moyen à côté de mon meilleur, calés ensemble · 18 déc.' },
+  { id: 'travail-1', title: 'Travail 1 : départ en un bloc', sub: 'Hanches, épaules et bras partent ensemble · rouge = moi, vert = cible' },
+  { id: 'travail-2', title: 'Travail 2 : hanches et épaules', sub: '45° et 90° visés (aujourd\'hui 20° et 63°)' },
+  { id: 'travail-3', title: 'Travail 3 : bras gauche', sub: 'Bras long et collé au corps (160° à 180° visés)' },
+  { id: 'travail-4', title: 'Travail 4 : rythme de la montée', sub: 'Un, deux, trois, TAC : montée 3 fois plus longue que la descente' },
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ id: 'swing-' + n, title: 'Swing ' + n, sub: 'Mon début, ma montée, ce qu\'il faut corriger · rouge = moi, vert = cible' })),
   { id: 'mon-debut-de-swing', title: 'Mon début de swing (les 8 d\'un coup)', sub: 'Pieds, départ, bras gauche · 17 déc.' },
 ];
