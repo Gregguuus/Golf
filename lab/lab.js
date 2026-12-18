@@ -124,7 +124,11 @@ function drawTL(t){const W=tl.clientWidth*2,H=tl.clientHeight*2;if(tl.width!==W)
  // bande de phase : haut -> impact
  tx.fillStyle='rgba(255,255,255,.07)';tx.fillRect(x(d.phases[1]),6*k,x(d.phases[2])-x(d.phases[1]),H-20*k);
  tx.lineWidth=2.4*k;tx.lineJoin='round';
- [[c1,'rgba(111,209,184,.85)',[6*k,5*k]],[b1,'#c9b6ff',[]],[a1,'#9fc3ff',[]]].forEach(([a,c,dash])=>{tx.setLineDash(dash);tx.strokeStyle=c;tx.beginPath();a.forEach((v,i)=>{const X=x(i/N*d.dur),Y=yy(v);i?tx.lineTo(X,Y):tx.moveTo(X,Y)});tx.stroke()});tx.setLineDash([]);
+ const ci=Math.max(0,Math.min(N,Math.round(t/d.dur*N)));
+ [[c1,'rgba(111,209,184,.9)',[6*k,5*k]],[b1,'#c9b6ff',[]],[a1,'#9fc3ff',[]]].forEach(([a,c,dash])=>{tx.setLineDash(dash);
+  tx.globalAlpha=.22;tx.strokeStyle=c;tx.beginPath();a.forEach((v,i)=>{const X=x(i/N*d.dur),Y=yy(v);i?tx.lineTo(X,Y):tx.moveTo(X,Y)});tx.stroke();
+  tx.globalAlpha=1;tx.lineWidth=3.2*k;tx.beginPath();for(let i=0;i<=ci;i++){const X=x(i/N*d.dur),Y=yy(a[i]);i?tx.lineTo(X,Y):tx.moveTo(X,Y)}tx.stroke();tx.lineWidth=2.4*k;
+  tx.setLineDash([]);tx.fillStyle=c;tx.strokeStyle='#fff';tx.lineWidth=2*k;tx.beginPath();tx.arc(x(ci/N*d.dur),yy(a[ci]),6*k,0,7);tx.fill();tx.stroke();tx.lineWidth=2.4*k});tx.setLineDash([]);
  d.phases.forEach((p,i)=>{const X=x(p);tx.strokeStyle='rgba(255,207,107,.7)';tx.lineWidth=1.4*k;tx.setLineDash([3*k,4*k]);tx.beginPath();tx.moveTo(X,6*k);tx.lineTo(X,H-8*k);tx.stroke();tx.setLineDash([]);tx.fillStyle='#ffcf6b';tx.beginPath();tx.arc(X,yy(a1[Math.round(p/d.dur*N)]),5*k,0,7);tx.fill()});
  const X=x(Math.min(t,d.dur));tx.strokeStyle='#fff';tx.lineWidth=2.5*k;tx.beginPath();tx.moveTo(X,4*k);tx.lineTo(X,H-6*k);tx.stroke();tx.fillStyle='#fff';tx.beginPath();tx.arc(X,5*k,6*k,0,7);tx.fill()}
 let tdrag=false;function seekTL(e){const r=tl.getBoundingClientRect();const f=Math.max(0,Math.min(1,((e.clientX-r.left)-10)/(r.width-20)));v.pause();$('play').textContent='▶';v.currentTime=f*D[cur].dur}
