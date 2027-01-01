@@ -94,7 +94,7 @@ function sheetLive() {
     const e = c.etal?.[cle] || {};
     openSheet(sheetHead(r ? 'Ma partie' : 'Jouer', '', 'Annuler') + `<div id="ls">${demande ? `<div class="group plain">${champ('ls-i', 'Mon index', 'aucun', index)}</div>` : ''}
       ${k ? `<div class="lv-choix">${choix.map((z, i) => `<button data-c="${i}" aria-pressed="${z === k}">${z.nom}<small>${z.detail}</small></button>`).join('')}</div>
-        <div class="lv-choix quatre">${k.tees.map((z) => `<button data-t="${z.nom}" aria-pressed="${z.nom === tee}"><i style="background:${z.coul}"></i>${z.nom}</button>`).join('')}</div>${k.estime ? '<p class="foot">Index approximatif l\'hiver, en attendant les chiffres de la carte du club.</p>' : ''}`
+        <div class="lv-choix quatre">${k.tees.map((z) => `<button data-t="${z.nom}" aria-pressed="${z.nom === tee}"><i style="background:${z.coul}"></i>${z.nom}</button>`).join('')}</div>`
         : `<div class="gh">Sur la carte du club, à côté de vos départs</div><div class="group plain">${champ('ls-s', 'SSS', 'ex. 70,5', e.sss)}${champ('ls-p', 'Slope', 'ex. 130', e.slope)}</div>`}
       <div class="btns"><button class="btn" id="ls-go">${r ? 'Continuer' : 'Commencer'}</button></div></div>`);
     const choisir = (b, f) => $$(`#ls [data-${b}]`).forEach((z) => (z.onclick = () => { if (demande) index = $('#ls-i').value; f(z.dataset[b]); draw(); }));
@@ -182,4 +182,6 @@ Object.assign(A, {
   'lv-type': (b) => { const w = db.rounds.find((z) => z.id === b.dataset.id).whs; w.type = w.type === 'amicale' ? 'certif' : 'amicale'; save(); closeSheet(); render(); toast(`Votre index : ${fxi(lvHist().index)}`); },
   'lv-init': () => { const v = lvNb($('#lh-i').value); if (!(v >= -10 && v <= 54)) return toast('Index attendu entre 0 et 54'); lvFixe(v); season().index = v; save(); closeSheet(); render(); toast(`Votre index : ${fxi(Math.round(v * 10))}`); },
 });
+// Parties d'hiver notées avec les premières valeurs, estimées : on leur donne les valeurs officielles
+if (db.whs && !db.whs.officiel) { [db.activeRound, ...db.rounds].forEach((r) => { const t = r?.whs?.circuit === 'lacs-hiver' && ETAL[MG][1].tees.find((z) => z.nom === r.whs.tee); if (t) Object.assign(r.whs, { sss: t.sss, slope: t.slope }); }); db.whs.officiel = 1; save(); }
 render(); if (db.activeRound?.whs && db.whs?.ouvert) { S.tab = 'round'; render(); openLive(); } // l'iPhone avait fermé l'app : on reprend au bon trou

@@ -36,6 +36,9 @@ eq(foret.holes.map((h) => h.hcp).sort((a, b) => a - b), [1, 3, 5, 7, 9, 11, 13, 
 eq([...new Set(lacs.holes.map((h) => h.gref))].length, 18, 'Lacs : 18 trous GPS distincts');
 eq(lacs.tees.map((x) => x.m.reduce((a, b) => a + b, 0)), [5907, 5643, 5224, 4864], 'Lacs : longueurs totales publiées');
 eq(foret.tees.map((x) => x.m.reduce((a, b) => a + b, 0)), [2807, 2568, 2338, 2182], 'Forêt : longueurs totales publiées');
+eq(hiver.tees.map((x) => x.m.reduce((a, b) => a + b, 0)), [5417, 5164, 4794, 4454], 'Hiver : longueurs totales ffgolf');
+eq([lacs, hiver, foret].map((c) => c.tees.map((x) => [x.sss, x.slope])), [[[71.9, 137], [70.5, 130], [68.4, 125], [66.6, 122]], [[69.2, 132], [67.8, 125], [68.4, 120], [64.3, 117]], [[71.7, 132], [68.8, 126], [66.4, 122], [64.8, 118]]], 'SSS et slope : calculette ffgolf');
+eq(hiver.holes.map((h) => h.hcp), [17, 8, 4, 6, 13, 15, 10, 7, 2, 14, 18, 9, 16, 12, 3, 5, 1, 11], 'Hiver : coups reçus ffgolf');
 { const geo = JSON.parse(fs.readFileSync(new URL('../courses/golf-de-montgriffon-r7743283.json', import.meta.url))), R = Math.PI / 180;
   const D = (a, b) => 12742000 * Math.asin(Math.sqrt(Math.sin((b[0] - a[0]) * R / 2) ** 2 + Math.cos(a[0] * R) * Math.cos(b[0] * R) * Math.sin((b[1] - a[1]) * R / 2) ** 2));
   const L = Object.fromEntries(geo.holes.map((h) => [h.ref, h.line.slice(1).reduce((s, p, i) => s + D(h.line[i], p), 0)]));
