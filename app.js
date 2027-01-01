@@ -689,7 +689,7 @@ function vToday() {
   const carousel = near.slice(0, 8).map((c) => `<button class="gc" data-a="pick" data-id="${c.id}"><div class="gc-top">${c.mapped >= 9 ? '<span class="pill gps">GPS</span>' : ''}</div><div class="gc-n">${esc(c.name.replace(/^Golf (de |du |d'|des )?/i, ''))}</div><div class="gc-s">${esc(c.city || '')}${c.d != null ? ' · ' + kmTxt(c.d) : ''}</div></button>`).join('');
   try { navigator.clearAppBadge && navigator.clearAppBadge(); } catch {}
   return header(greeting(), fmtDay(new Date(), { weekday: 'long', day: 'numeric', month: 'long' }), `<button class="icon-btn" data-a="settings" aria-label="Réglages">${I.gear}</button>`)
-    + cta + `<button class="brand-photo" data-a="tab" data-t="swing" style="background-image:url(img/swing-3.jpg)"><span>Mon swing</span><em>Filmer et analyser</em></button><div class="mt"></div><div class="group"><a class="row" href="prix.html"><div class="ic">${I.flag}</div><div class="main"><div class="t">Où jouer ?</div><div class="s">Prix des golfs, essence comprise</div></div>${I.chev}</a></div><div class="mt"></div>` + heroHTML()
+    + cta + `<button class="brand-photo" data-a="tab" data-t="swing" data-v-bg="img/swing-3.jpg"><span>Mon swing</span><em>Filmer et analyser</em></button><div class="mt"></div><div class="group"><a class="row" href="prix.html"><div class="ic">${I.flag}</div><div class="main"><div class="t">Où jouer ?</div><div class="s">Prix des golfs, essence comprise</div></div>${I.chev}</a></div><div class="mt"></div>` + heroHTML()
     + (carousel ? `<h2 class="sec">Golfs à proximité <button data-a="tab" data-t="round">Tout voir</button></h2><div class="gcs">${carousel}</div>` : '')
     + `<h2 class="sec">Ma saison <button data-a="season">Modifier</button></h2>` + seasonHero() + `<div class="mt"></div>` + seasonTiles();
 }
@@ -776,7 +776,7 @@ function showPro(btn) {
 window.showPro = showPro;
 function analysesHTML() {
   return ANALYSES.map((a) => {
-    const v = `<video controls playsinline preload="none" poster="analyses/${a.id}.jpg" src="analyses/${a.id}.mp4"></video>`;
+    const v = `<video controls playsinline preload="none" data-v-poster="analyses/${a.id}.jpg" data-v-src="analyses/${a.id}.mp4"></video>`;
     if (!a.pro) return `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div>${v}</div>`;
     const pj = esc(JSON.stringify(a.pro));
     return `<div class="card pad ana"><div class="t">${esc(a.title)}</div><div class="s">${esc(a.sub)}</div><div class="anapair"><div class="col"><div class="lab r">MOI</div>${v}</div><div class="col"><div class="lab g">LE PRO</div><div class="pro"><button class="probtn" data-pro="${pj}" onclick="showPro(this)">▶ Voir le pro</button></div></div></div><div class="s" style="margin-top:8px">${esc(a.pro.n)} · <a href="${proLink(a.pro)}" target="_blank" rel="noopener">ouvrir</a></div></div>`;
@@ -784,7 +784,8 @@ function analysesHTML() {
 }
 function vSwing() {
   return header('Swing')
-    + `<div class="swing-strip">${[['2','Montée'],['3','Haut de montée'],['4','Finish']].map(([n, l]) => `<figure><img src="img/swing-${n}.jpg" alt="${l}" loading="lazy"><figcaption>${l}</figcaption></figure>`).join('')}</div>`
+    + (vault.hasKey() ? '' : `<div class="card pad" style="margin-bottom:14px"><b>🔒 Vos vidéos sont protégées</b><p>Collez votre lien privé une fois pour les afficher sur cet appareil.</p><button class="btn" data-a="vault-key">Coller mon lien privé</button></div>`)
+    + `<div class="swing-strip">${[['2','Montée'],['3','Haut de montée'],['4','Finish']].map(([n, l]) => `<figure><img data-v-src="img/swing-${n}.jpg" alt="${l}"><figcaption>${l}</figcaption></figure>`).join('')}</div>`
     + `<div class="group" style="margin-bottom:14px"><button class="row" data-a="metro"><div class="ic">${typeof METRO_ICON === 'string' ? METRO_ICON : ''}</div><div class="main"><div class="t">Métronome</div><div class="s">Tempo réglable : swing, putting, petit jeu</div></div>${I.chev}</button></div>`
     + `<div class="coach-card"><div class="cc-k">Coach automatique</div><div class="cc-t">Minuteur, film, analyse, et on recommence</div>
         <ol><li>Posez l'iPhone face à vous, à 3 ou 4 m, le corps entier dans l'image.</li><li>Après le compte à rebours, faites votre swing : l'appli coupe toute seule.</li><li>Elle analyse le swing (tempo, mains, tête, hanches, finish, trajet des mains), <b>vous dit sa note et son conseil à voix haute</b>, puis relance le minuteur.</li><li>« Arrêter » affiche le <b>bilan de la série</b>.</li></ol>
@@ -1144,6 +1145,7 @@ const A = {
   },
   'del-session': (b) => { if (!confirm('Supprimer cette séance ?')) return; db.sessions = db.sessions.filter((s) => s.id !== b.dataset.id); save(); closeSheet(); render(); },
 };
+A['vault-key'] = () => vault.ask();
 document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (!b) return; const f = A[b.dataset.a]; if (f) { e.preventDefault(); f(b); } });
 document.addEventListener('input', (e) => { if (e.target.id === 'q') { S.search = e.target.value; $('#courses').innerHTML = courseListHTML(); searchPhoton(S.search); } });
 document.addEventListener('change', (e) => { if (e.target.id === 'swing-file') { const f = e.target.files[0]; if (f) saveSwing(f); e.target.value = ''; } });
