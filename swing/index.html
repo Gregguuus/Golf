@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<!-- Rien ne doit sortir de l'appareil : la bibliothèque d'analyse tente d'envoyer un journal à Google, cette règle le bloque. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob: data:; media-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Analyse de swing</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header><a href="../">‹ Mon Golf</a><h1>Analyse de swing</h1></header>
+<main>
+  <section id="start">
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept="video/*" hidden>
+      <span class="btn">Choisir une vidéo</span>
+      <small>Ralenti de l’iPhone conseillé (.mov ou .mp4). Sur ordinateur, tu peux aussi la déposer ici.</small>
+    </label>
+    <p class="error" id="error" role="alert"></p>
+    <ol class="steps">
+      <li><b>Filme de face</b>, corps entier, téléphone immobile à hauteur de hanches.</li>
+      <li><b>Un seul swing</b> par vidéo, avec une seconde immobile avant de partir.</li>
+      <li><b>Lis l’analyse</b> : quatre positions, des repères et un point à travailler.</li>
+    </ol>
+    <div id="history"></div>
+  </section>
+
+  <section id="progress" hidden>
+    <p id="ptext">Préparation…</p>
+    <div class="bar"><i id="pbar"></i></div>
+    <p class="note">Garde cette page ouverte.</p>
+  </section>
+
+  <div class="stage off" id="stage"><video id="video" muted playsinline preload="auto"></video><canvas id="overlay"></canvas></div>
+
+  <section id="result" hidden>
+    <div class="seg" id="phases"></div>
+    <div class="transport">
+      <button id="prev" aria-label="Image précédente">‹</button>
+      <button id="play" aria-label="Lecture ou pause">▶︎</button>
+      <button id="next" aria-label="Image suivante">›</button>
+      <input type="range" id="scrub" min="0" value="0" aria-label="Position dans le swing">
+    </div>
+    <div class="row"><span class="note" id="frame"></span><select id="fix" aria-label="Corriger une position"></select></div>
+    <div class="tip" id="tip"></div>
+    <ul class="list" id="metrics"></ul>
+    <p class="note">Estimations à partir d’une seule caméra : compare surtout tes propres vidéos entre elles, filmées au même endroit. Les rotations sont les moins précises. Le tempo suppose un ralenti régulier sur tout le swing.</p>
+    <button class="btn ghost" id="again">Nouvelle vidéo</button>
+  </section>
+
+  <label class="check"><input type="checkbox" id="lefty"> Je suis gaucher</label>
+  <p class="note lock">La vidéo est analysée sur ton appareil. Elle n’est envoyée nulle part, et sans compte.</p>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
