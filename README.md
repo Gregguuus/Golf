@@ -3,7 +3,7 @@
 Application de golf gratuite, hébergée sur GitHub Pages : **https://gregguuus.github.io/Golf/**
 
 ## Fonctions
-- **Index en direct** (onglet Partie) : l'index WHS, règles ffgolf, recalculé à chaque trou, en trois présentations (Compteur, Objectif, Scénarios). Calcul dans `whs.js`, étalonnages dans `etalonnages.js`. Vérification : `node tests/whs.test.mjs` et `node tests/live.e2e.cjs`.
+- **Index en direct** (onglet Partie) : l'index WHS, règles ffgolf, recalculé à chaque trou, sur un seul écran : le trou dessiné, l'index, un appui pour le score. Calcul dans `whs.js`, étalonnages dans `etalonnages.js`. Vérification : `node tests/whs.test.mjs` et `node tests/live.e2e.cjs`.
 - **Plan GPS des trous** (vue satellite) : distance au début, au centre et au fond du green, point de visée déplaçable, arcs de 50 à 250 m, vent orienté sur le trou.
 - **Suivi des coups** : bouton « Coup » (position GPS) ou détection automatique du swing par les capteurs de l'iPhone ; distance de chaque coup affichée.
 - **Base des golfs** à 50 km de Luzarches (dossier `courses/`), construite depuis OpenStreetMap par GitHub Actions et mise à jour chaque mois.
