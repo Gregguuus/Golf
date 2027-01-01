@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="fr"><head><meta charset="utf-8"><!-- Les connexions vers l'extérieur sont bloquées : la bibliothèque d'analyse tente d'envoyer un journal à Google. -->
+<meta http-equiv="Content-Security-Policy" content="connect-src 'self' blob: data:"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Swing Lab</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#eef0f3;color:#1c1c22;font-family:-apple-system,system-ui,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 40px}
