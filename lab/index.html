@@ -43,6 +43,8 @@
 </style></head><body>
 <div class="top"><a href="../">← Mon Golf</a><h1>Swing Lab</h1></div>
 <div class="row" id="swings"></div>
+<div id="lock" style="display:none;padding:0 14px 10px"><button class="pill" onclick="vault.ask()">🔒 Vidéos protégées : coller mon lien privé</button></div>
+
 <div style="padding:0 14px 10px"><label class="upb">➕ Analyser ma propre vidéo<input type="file" accept="video/*" id="upf" hidden></label></div><div id="upm" style="display:none;position:fixed;inset:0;background:rgba(13,23,38,.88);z-index:50;align-items:center;justify-content:center;color:#fff;font-weight:800;font-size:17px;text-align:center;padding:30px"><div id="upt"></div></div>
 <div class="row" id="phases"></div>
 <div class="app"><div class="hd"><span class="lg">🏌️ Swing Lab</span><div class="seg"><button class="on" id="mG">▶ Replay guidé</button><button id="mF">Swing complet</button></div></div><div class="stage both" id="stage"><div class="box" id="vbox"><span class="scan">● Scan actif</span><video id="v" muted playsinline preload="auto"></video><canvas id="ov"></canvas></div><div class="box td" id="tbox"><span class="tag">3D estimée</span><svg id="lnk"></svg><div class="inset" id="ins" style="opacity:0"><img id="insi" alt=""><span id="inst">Au sommet</span></div><div class="leg"><span><i style="background:#ffb400"></i>Mains</span><span><i style="background:#1ea046"></i>Meilleur (3)</span><span><i style="background:#7a869a"></i>Estimation</span></div><canvas id="c3"></canvas></div></div>
@@ -57,5 +59,7 @@
 <div class="tip" id="tip"></div>
 <div class="data" id="data"></div>
 <div class="note">Rouge = ton swing · vert = ton meilleur swing (3) · or = trajectoire de tes mains. Mesures et 3D estimées sur ta vidéo vue de face : sers-t'en pour comparer tes swings entre eux. Glisse la vue 3D pour la faire tourner.</div>
+<script src="../vault.js"></script>
+<script>if(!vault.hasKey())document.getElementById("lock").style.display=""</script>
 <script type="importmap">{"imports":{"three":"../lib/three/three.module.js"}}</script><script type="module" src="lab.js"></script>
 </body></html>

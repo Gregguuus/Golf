@@ -290,7 +290,7 @@ function programmeHTML() {
         <div class="prog-foot"><details><summary>Sources</summary>${p.sources.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</details>
           <button class="btn small ${done ? 'gray' : ''}" data-a="prog-done" data-id="${p.id}">${done ? '✓ Fait aujourd\'hui' : 'Je l\'ai fait'}${n ? ` · ${n}×` : ''}</button></div></div>`; }).join('')
     + ytListHTML()
-    + `<div class="btns"><button class="btn" data-a="prog-mail">✉︎ Envoyer le programme par mail</button><a class="btn gray" href="programme.pdf" target="_blank" rel="noopener">⤓ Le programme en PDF</a></div>`;
+    + `<div class="btns"><button class="btn" data-a="prog-mail">✉︎ Envoyer le programme par mail</button><a class="btn gray" href="#" data-a="prog-pdf">⤓ Le programme en PDF</a></div>`;
 }
 
 /* ================= Feuilles ================= */
@@ -355,13 +355,17 @@ Object.assign(A, {
   'session-edit': (b) => { const s = db.sessions.find((x) => x.id === b.dataset.id); if (s) sheetSession2([], s); },
   'sig-link': () => sheetSigKey(true),
   'prog-sig': (b) => { E.seg = 'ex'; E.q = b.dataset.q; E.theme = 'Tous'; if (!sigKey()) return sheetSigKey(true); go('train'); },
+  'prog-pdf': async () => {
+    if (!vault.hasKey()) return vault.ask();
+    try { location.href = await vault.url('programme.pdf'); } catch { toast('PDF illisible : vérifiez le lien privé'); }
+  },
   'prog-mail': async () => {
     const text = 'Mon programme golf : analyse du swing, 7 exercices avec vidéos et sources.';
     try {
-      const blob = await (await fetch('programme.pdf')).blob(), file = new File([blob], 'Mon programme sandwedge.pdf', { type: 'application/pdf' });
+      const blob = await (await fetch(await vault.url('programme.pdf'))).blob(), file = new File([blob], 'Mon programme sandwedge.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Mon programme golf', text }); return; }
     } catch (err) { if (err && err.name === 'AbortError') return; }
-    location.href = `mailto:?subject=${encodeURIComponent('Mon programme golf')}&body=${encodeURIComponent(text + '\n\n' + new URL('programme.pdf', location.href).href)}`;
+    location.href = `mailto:?subject=${encodeURIComponent('Mon programme golf')}&body=${encodeURIComponent(text + '\n\n' + new URL('./', location.href).href)}`;
   },
   'yt-play': (b) => {
     if (typeof dubStop === 'function') dubStop();
