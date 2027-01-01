@@ -20,10 +20,12 @@
       tee('Bleus', '#0a84ff', 66.4, 122, [107, 354, 115, 353, 274, 404, 155, 297, 279]),
       tee('Rouges', '#ff3b30', 64.8, 118, [101, 354, 115, 318, 248, 369, 142, 284, 251])] };
   /* Hiver : départ par l'actuel retour, les trous 2 et 3 deviennent des par 3 courts (par 70).
-     SSS et slope d'hiver à recopier de la carte : seul le slope des blancs (132) est publié. */
-  const ordre = [9, 10, 11, 12, 13, 14, 15, 16, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8];
-  const HIVER = { id: 'lacs-hiver', nom: 'Les Lacs, hiver', detail: '18 trous · par 70', golf: 'Mont Griffon, Les Lacs (hiver)', gps: true, hcpEst: true,
-    holes: ordre.map((i, k) => ({ ...LACS.holes[i], par: k === 1 || k === 2 ? 3 : LACS.holes[i].par })), tees: [] };
+     `estime` : valeurs d'été moins 2 coups (les deux pars perdus) et moins 5 de slope (écart publié pour les blancs : 137 → 132),
+     à remplacer par celles de la carte du club. */
+  const ordre = [9, 10, 11, 12, 13, 14, 15, 16, 17, 0, 1, 2, 3, 4, 5, 6, 7, 8], court = (k) => k === 1 || k === 2;
+  const HIVER = { id: 'lacs-hiver', nom: 'Les Lacs, hiver', detail: '18 trous · par 70', golf: 'Mont Griffon, Les Lacs (hiver)', gps: true, estime: true,
+    holes: ordre.map((i, k) => ({ ...LACS.holes[i], par: court(k) ? 3 : LACS.holes[i].par })),
+    tees: LACS.tees.map((t) => tee(t.nom, t.coul, Math.round(t.sss * 10 - 20) / 10, t.slope - 5, ordre.map((i, k) => (court(k) ? null : t.m[i])))) };
   const api = { r7743283: [LACS, HIVER, FORET] };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ETAL = api;
 })(typeof window !== 'undefined' ? window : globalThis);
